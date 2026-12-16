@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>İstanbul 3 Günlük İnteraktif Hikâye Haritası · 🇹🇷 &amp; 🇹🇼</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8f6f2;
+      --foreground: #1e293b;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --border: #cbd5e1;
+      --primary: #b45309;
+      --primary-foreground: #ffffff;
+      --muted-foreground: #64748b;
+      --success: #15803d;
+      --error: #dc2626;
+      --warning: #d97706;
+      --link: #0369a1;
+      --accent: #f59e0b;
+    }
+    .sky-day { --sky-water: color-mix(in srgb, var(--primary) 13%, var(--background)); --sky-land: color-mix(in srgb, var(--card) 93%, var(--background)); --lamp: 0; }
+    .sky-sunset { --sky-water: color-mix(in srgb, #e07a3f 24%, var(--background)); --sky-land: color-mix(in srgb, #7c3aed 10%, var(--card)); --lamp: 0.45; }
+    .sky-night { --sky-water: color-mix(in srgb, #0f172a 78%, var(--primary)); --sky-land: color-mix(in srgb, #1e293b 55%, var(--card)); --lamp: 1; }
+    .map-water { fill: var(--sky-water); transition: fill 0.6s ease; }
+    .map-land { fill: var(--sky-land); stroke: var(--border); stroke-width: 1.5; transition: fill 0.6s ease; }
+    .map-park { fill: color-mix(in srgb, var(--success) 16%, var(--card)); stroke: color-mix(in srgb, var(--success) 42%, transparent); stroke-width: 1; }
+    .route-bg { fill: none; stroke: var(--border); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
+    .route-done { fill: none; stroke: var(--primary); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+    .route-ferry { stroke-dasharray: 7 5; }
+    .route-draw { stroke-dasharray: 420; stroke-dashoffset: 420; animation: drawPath 0.9s ease forwards; }
+    @keyframes drawPath { to { stroke-dashoffset: 0; } }
+    .safety-safe { fill: none; stroke: var(--success); stroke-width: 7; stroke-linecap: round; opacity: 0.48; }
+    .safety-avoid { fill: color-mix(in srgb, var(--error) 18%, transparent); stroke: var(--error); stroke-width: 1.8; stroke-dasharray: 4 3; }
+    .pin-ring { transition: transform 0.2s ease; cursor: pointer; }
+    .pin-ring:hover { transform: scale(1.12); }
+    @keyframes pulseRing { 0% { r: 13; opacity: 0.8; } 100% { r: 24; opacity: 0; } }
+    .active-pulse { animation: pulseRing 1.6s ease-out infinite; }
+    .bubble-shadow { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.22)); }
+    .lamp-glow { opacity: var(--lamp); transition: opacity 0.6s ease; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 space-y-3">
+
+    <!-- TOP HEADER & CONTROLS -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">1–3 ŞUBAT</span>
+            <span id="skyBadge" class="text-xs font-bold px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]">☀️ Gündüz Işığı</span>
+            <h1 class="text-base sm:text-lg font-bold">İstanbul İnteraktif Hikâye Haritası · 🇹🇷 &amp; 🇹🇼</h1>
+          </div>
+          <p id="headerSubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">GitHub Pages hazır · Karakter yürür, atmosfer gün batımına döner, asırlık lokantalar ve Tayvanlı gizli hikâyeler canlı açılır.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden font-bold" title="Dil Değiştir / 切換語言">
+            <span class="px-2.5 py-1.5 bg-[var(--primary)] text-[var(--primary-foreground)]">🇹🇷 TR</span>
+            <a id="langSwitchLink" href="tw.html" class="px-2.5 py-1.5 text-[var(--foreground)] hover:bg-[var(--card)] transition">🇹🇼 繁中</a>
+          </div>
+          <button id="btnAudio" onclick="toggleAudio()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🔇 Ses</button>
+          <button id="btnFlat" onclick="toggleFlatMode()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🔋 Yokuşsuz: Kapalı</button>
+          <button id="btnSafety" onclick="toggleSafety()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🛡️ Gece Güvenliği</button>
+          <button onclick="togglePanel('weatherPanel')" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🌤️ Hava &amp; 🚦 Trafik</button>
+          <button onclick="togglePanel('choicesPanel')" class="px-2.5 py-1.5 rounded-lg border border-[var(--primary)] bg-[var(--background)] text-[var(--primary)] font-semibold">🏨 Otel &amp; Bütçe</button>
+          <button onclick="downloadSelfHtml()" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">⬇️ GitHub index.html İndir</button>
+        </div>
+      </div>
+
+      <!-- DAY SWITCHER + PLAYBACK -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+        <div class="flex flex-wrap gap-1.5" id="dayTabs"></div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <button id="btnMapMode" onclick="toggleMapMode()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🗺️ Harita: SVG Kamera</button>
+          <button id="btnZoom" onclick="toggleZoom()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🔍 Durağa Yaklaş</button>
+          <button onclick="prevStop()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">⏮ Önceki</button>
+          <button id="btnPlay" onclick="togglePlay()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold min-w-[92px]">▶ Oynat</button>
+          <button onclick="nextStop()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">Sonraki ⏭</button>
+          <button id="btnSpeed" onclick="toggleSpeed()" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono">1x</button>
+        </div>
+      </div>
+
+      <!-- LIVE TELEMETRY -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+        <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="text-[var(--muted-foreground)]">🕒 Saat &amp; Akış</div>
+          <div id="metricTime" class="font-bold mt-0.5 truncate">—</div>
+        </div>
+        <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="text-[var(--muted-foreground)]">🚶 Ulaşım &amp; Efor (Yokuşsuz Mod Uyumlu)</div>
+          <div id="metricTransit" class="font-bold mt-0.5 truncate">—</div>
+        </div>
+        <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="text-[var(--muted-foreground)]">🌤️ Günlük Hava &amp; Vapur Durumu</div>
+          <div id="metricWeather" class="font-bold mt-0.5 truncate">—</div>
+        </div>
+        <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="text-[var(--muted-foreground)]">💰 3 Gün Canlı Bütçe · ✅ İlerleme</div>
+          <div id="metricBudget" class="font-bold text-[var(--primary)] mt-0.5 truncate">—</div>
+        </div>
+      </div>
+
+      <!-- STOP CHIPS -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="stopChips"></div>
+    </header>
+
+    <!-- COLLAPSIBLE WEATHER + YANDEX TRAFFIC + FERRY TIMETABLE PANEL -->
+    <section id="weatherPanel" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+        <div>
+          <h3 class="text-sm font-bold">🌤️ Canlı Meteoroloji, ⛴️ Şehir Hatları / İDO &amp; 🚦 Yandex Trafik Simülatörü</h3>
+          <p class="text-[var(--muted-foreground)]">Tarih yaklaştıkça meteorolojiyi canlı çekebilir veya elle güncelleyebilirsiniz (tarayıcıda otomatik kaydedilir).</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="fetchLiveWeather()" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">🔄 Open-Meteo Canlı Çek</button>
+          <a href="https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?il=Istanbul" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded border border-[var(--border)] text-[var(--link)] font-semibold">MGM Resmî ↗</a>
+          <button onclick="togglePanel('weatherPanel')" class="px-2 py-1 rounded border border-[var(--border)]">Kapat ✕</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <!-- Weather Editor -->
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2">
+          <div class="font-bold text-[var(--primary)]">📅 <span id="wxDayLabel">1. Gün</span> Hava Durumu (Manuel Düzenle)</div>
+          <div id="wxLiveStatus" class="text-[var(--muted-foreground)]">Varsayılan Şubat ortalaması yüklü.</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <label class="block">Sıcaklık (°C)<input id="wxTemp" type="text" onchange="saveWx()" class="mt-0.5 w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)]" /></label>
+            <label class="block">Yağış (%)<input id="wxRain" type="number" min="0" max="100" onchange="saveWx()" class="mt-0.5 w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)]" /></label>
+            <label class="block">Rüzgâr (km/s)<input id="wxWind" type="number" min="0" max="90" onchange="saveWx()" class="mt-0.5 w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)]" /></label>
+          </div>
+          <label class="block">Durum Notu (Poyraz / Lodos / Güneş)<input id="wxNote" type="text" onchange="saveWx()" class="mt-0.5 w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)]" /></label>
+          <div id="wxAlert" class="p-2 rounded border border-[var(--card-border)] bg-[var(--card)] font-medium"></div>
+        </div>
+
+        <!-- Ferry & Transit Schedule -->
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2">
+          <div class="font-bold text-[var(--primary)]">⛴️ Vapur &amp; Toplu Taşıma Saatleri (Düzenlenebilir)</div>
+          <div class="space-y-1.5">
+            <label class="flex items-center justify-between gap-2">Haliç Vapuru (Karaköy kalkış)<input id="schHalic" type="text" onchange="saveTransit()" class="w-28 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+            <label class="flex items-center justify-between gap-2">Kısa Boğaz Turu (Eminönü)<input id="schBogaz" type="text" onchange="saveTransit()" class="w-28 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+            <label class="flex items-center justify-between gap-2">Sirkeci–Harem (İDO)<input id="schHarem" type="text" onchange="saveTransit()" class="w-28 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <a href="https://sehirhatlari.istanbul/tr/seferler" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-semibold">Şehir Hatları ↗</a>
+            <a href="https://www.ido.com.tr/tr/sefer-saatleri" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-semibold">İDO Canlı ↗</a>
+            <a href="https://www.metro.istanbul/SeferDurumlari" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-semibold">Metro/T1/F2 ↗</a>
+            <a href="https://www.marmaray.gov.tr/" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-semibold">Marmaray ↗</a>
+          </div>
+        </div>
+
+        <!-- Yandex Traffic -->
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[var(--primary)]">🚦 Yandex Trafik &amp; Süre Kıyaslama</span>
+            <a href="https://yandex.com.tr/harita/11508/istanbul/probki" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-semibold">Canlı Yandex ↗</a>
+          </div>
+          <label class="block">Yandex Trafik Puanı: <strong id="trafficVal" class="text-[var(--primary)]">7 / 10</strong>
+            <input id="trafficSlider" type="range" min="1" max="10" value="7" oninput="updateTraffic(this.value)" class="w-full accent-[var(--primary)] mt-1" />
+          </label>
+          <div id="trafficCompare" class="space-y-1 p-2 rounded bg-[var(--card)] border border-[var(--card-border)]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN 2-COLUMN WORKSPACE -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+
+      <!-- LEFT: HYBRID MAP (SVG STORYMAP + OPTIONAL LEAFLET OSM ON GITHUB PAGES) + ELEVATION PROFILE -->
+      <section class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 sm:p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
+          <span class="font-semibold">🗺️ İstanbul Canlı Rota Haritası <span class="text-[var(--muted-foreground)] font-normal">(duraklara veya karaktere tıkla)</span></span>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
+            <span id="redAlarmTop" class="hidden font-bold text-[var(--error)]">⏰ KRİTİK SAAT!</span>
+            <span id="safetyLegend" class="hidden"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[var(--success)] mr-1"></span>Güvenli Hat · <span class="inline-block w-2.5 h-2.5 rounded-full bg-[var(--error)] mr-1"></span>21:30+ Dikkat</span>
+          </div>
+        </div>
+
+        <!-- SVG STORYMAP CONTAINER -->
+        <div id="svgMapWrap" class="w-full overflow-hidden rounded-lg border border-[var(--card-border)] bg-[var(--background)] relative sky-day">
+          <svg id="istanbulMap" viewBox="0 0 880 600" class="w-full h-auto block select-none transition-all duration-500">
+            <rect x="0" y="0" width="880" height="600" class="map-water" />
+
+            <!-- LANDMASSES -->
+            <path d="M 0,130 L 140,168 L 220,205 L 315,265 L 390,295 L 448,308 L 495,355 L 520,418 L 498,480 L 420,520 L 240,545 L 0,565 Z" class="map-land" />
+            <path d="M 435,335 L 490,362 L 505,412 L 452,418 L 430,380 Z" class="map-park" />
+            <path d="M 0,0 L 665,0 L 690,50 L 670,120 L 620,175 L 555,235 L 485,278 L 420,275 L 350,248 L 250,192 L 150,145 L 45,105 L 0,95 Z" class="map-land" />
+            <path d="M 730,0 L 880,0 L 880,600 L 665,600 L 635,545 L 650,475 L 628,405 L 628,332 L 665,280 L 692,205 L 708,110 L 725,45 Z" class="map-land" />
+            <ellipse cx="755" cy="222" rx="30" ry="18" class="map-park" />
+
+            <!-- REALISTIC KEY STREETS & BRIDGES -->
+            <line x1="382" y1="296" x2="438" y2="274" stroke="var(--foreground)" stroke-width="6" opacity="0.55" />
+            <line x1="382" y1="296" x2="438" y2="274" stroke="var(--accent)" stroke-width="2" />
+            <line x1="278" y1="242" x2="312" y2="206" stroke="var(--muted-foreground)" stroke-width="4" opacity="0.45" />
+            <line x1="628" y1="158" x2="700" y2="178" stroke="var(--muted-foreground)" stroke-width="3" stroke-dasharray="3 2" opacity="0.65" />
+            <line x1="684" y1="36" x2="725" y2="42" stroke="var(--muted-foreground)" stroke-width="3" stroke-dasharray="3 2" opacity="0.65" />
+            <path d="M 416,345 L 396,394 L 438,422" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="2 2" />
+            <path d="M 432,248 L 424,194 L 414,162" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="2 2" />
+            <circle cx="604" cy="330" r="8" class="map-land" />
+
+            <!-- NIGHT / SUNSET LANTERN GLOWS -->
+            <g class="lamp-glow">
+              <circle cx="430" cy="228" r="22" fill="#f59e0b" opacity="0.28" />
+              <circle cx="604" cy="330" r="20" fill="#fb923c" opacity="0.32" />
+              <circle cx="458" cy="462" r="26" fill="#f59e0b" opacity="0.22" />
+              <circle cx="424" cy="194" r="20" fill="#f59e0b" opacity="0.24" />
+            </g>
+
+            <!-- LABELS -->
+            <text x="110" y="465" font-size="13" font-weight="700" fill="var(--muted-foreground)" opacity="0.72">TARİHİ YARIMADA (FATİH)</text>
+            <text x="195" y="108" font-size="13" font-weight="700" fill="var(--muted-foreground)" opacity="0.72">BEYOĞLU · GALATA</text>
+            <text x="742" y="340" font-size="13" font-weight="700" fill="var(--muted-foreground)" opacity="0.72">ANADOLU</text>
+            <text x="745" y="357" font-size="13" font-weight="700" fill="var(--muted-foreground)" opacity="0.72">YAKASI</text>
+            <text x="230" y="218" font-size="12" font-weight="600" fill="var(--primary)" opacity="0.8" transform="rotate(24 230 218)">HALİÇ (Altın Boynuz)</text>
+            <text x="588" y="270" font-size="12" font-weight="600" fill="var(--primary)" opacity="0.8" transform="rotate(-55 588 270)">İSTANBUL BOĞAZI</text>
+
+            <!-- NIGHT SAFETY OVERLAY -->
+            <g id="safetyLayer" class="hidden">
+              <polyline points="420,335 390,320 442,272 520,250" class="safety-safe" />
+              <polyline points="442,272 418,225 426,185 435,148" class="safety-safe" />
+              <ellipse cx="355" cy="242" rx="34" ry="20" class="safety-avoid" />
+              <text x="315" y="232" font-size="12" font-weight="700" fill="var(--error)">⚠ Perşembe Pazarı</text>
+              <ellipse cx="305" cy="348" rx="38" ry="22" class="safety-avoid" />
+              <text x="242" y="362" font-size="12" font-weight="700" fill="var(--error)">⚠ Çarşı İçi (20:00+)</text>
+              <path d="M 480,335 Q 530,420 470,505" fill="none" stroke="var(--error)" stroke-width="5" stroke-dasharray="5 4" opacity="0.85" />
+              <text x="488" y="455" font-size="12" font-weight="700" fill="var(--error)">⚠ Sahil Yolu</text>
+              <ellipse cx="365" cy="170" rx="32" ry="20" class="safety-avoid" />
+              <text x="292" y="160" font-size="12" font-weight="700" fill="var(--error)">⚠ Kasımpaşa / Tarlabaşı</text>
+            </g>
+
+            <g id="routeLayer"></g>
+            <g id="pinsLayer"></g>
+
+            <g id="characterGroup" style="cursor:pointer" onclick="setTab('story')">
+              <circle cx="0" cy="10" r="10" fill="rgba(0,0,0,0.25)" />
+              <circle cx="0" cy="0" r="14" fill="var(--primary)" stroke="var(--card)" stroke-width="2.5" />
+              <text id="charEmoji" x="0" y="5" text-anchor="middle" font-size="15">🚶</text>
+            </g>
+          </svg>
+
+          <!-- SPEECH BUBBLE ON MAP -->
+          <div id="speechBubble" class="bubble-shadow hidden sm:block absolute max-w-[295px] bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl px-3 py-2 text-xs transition-all duration-150">
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+              <span id="bubbleBadge" class="font-bold text-[var(--primary)]">Gezgin Anlatıyor</span>
+              <span id="bubbleTime" class="font-mono text-[var(--muted-foreground)]"></span>
+            </div>
+            <p id="bubbleText" class="text-[var(--foreground)] leading-snug font-medium"></p>
+            <div class="mt-1.5 pt-1 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
+              <button onclick="openTwCard()" class="font-bold text-[var(--primary)] hover:underline">🇹🇼 Arkadaşına Telefonu Uzat ↗</button>
+              <button onclick="toggleVisited()" id="btnVisitMini" class="font-semibold text-[var(--muted-foreground)] hover:text-[var(--success)]">☐ Gezdik</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OPTIONAL REAL STREET LEAFLET MAP (FOR GITHUB PAGES) -->
+        <div id="osmMapWrap" class="hidden w-full h-[380px] rounded-lg border border-[var(--card-border)] bg-[var(--background)] relative overflow-hidden">
+          <div id="osmCanvas" class="w-full h-full"></div>
+          <div id="osmFallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-xs space-y-2 bg-[var(--background)]">
+            <div class="font-bold text-sm">🗺️ Gerçek Sokak Haritası (Leaflet + OpenStreetMap)</div>
+            <p class="text-[var(--muted-foreground)] max-w-md">Bu önizleme penceresi dış harita sunucusunu kısıtlıyor; ancak <strong>"⬇️ GitHub index.html İndir"</strong> ile dosyayı GitHub Pages'e yüklediğinizde gerçek İstanbul sokakları ve hareketli GPS çizgisi burada otomatik çalışır.</p>
+            <button onclick="toggleMapMode()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">SVG Hikâye Haritasına Dön</button>
+          </div>
+        </div>
+
+        <!-- MOBILE SPEECH BUBBLE -->
+        <div class="sm:hidden bg-[var(--background)] border border-[var(--primary)] rounded-lg p-2.5 text-xs space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="mobBubbleBadge" class="font-bold text-[var(--primary)]">Gezgin</span>
+            <span id="mobBubbleTime" class="font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <p id="mobBubbleText" class="text-[var(--foreground)] leading-snug"></p>
+          <button onclick="openTwCard()" class="w-full py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">🇹🇼 Arkadaşına Telefonu Uzat (台灣繁中故事卡)</button>
+        </div>
+
+        <!-- ELEVATION / SLOPE MINI-CHART -->
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-[var(--foreground)]">⛰️ Yokuş &amp; Rakım Profili <span class="text-[var(--muted-foreground)] font-normal">(yorulunca üstten "🔋 Yokuşsuz Mod" aç)</span></span>
+            <span id="slopeLabel" class="font-mono text-[var(--primary)] font-semibold">—</span>
+          </div>
+          <svg id="elevChart" viewBox="0 0 600 68" class="w-full h-[58px] block"></svg>
+        </div>
+      </section>
+
+      <!-- RIGHT: PHOTO + CHECKLIST + ALARM + 5-TAB INSPECTOR -->
+      <aside class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+        <!-- Real Stop Photo + Checklist -->
+        <div class="relative rounded-lg overflow-hidden border border-[var(--card-border)] bg-[var(--background)]">
+          <img id="stopPhotoImg" src="" alt="" class="w-full h-36 sm:h-40 object-cover block" onerror="this.style.display='none'; document.getElementById('photoFallback').classList.remove('hidden');" />
+          <div id="photoFallback" class="hidden h-28 flex items-center justify-center text-xs text-[var(--muted-foreground)] px-3 text-center">📷 Gerçek Wikimedia Commons fotoğrafı (GitHub Pages'de yüklenir)</div>
+          <div class="absolute top-2 left-2 flex flex-wrap gap-1.5">
+            <span id="stopCode" class="px-2 py-0.5 rounded font-mono text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">1.1</span>
+            <span id="stopTimeBadge" class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--card)] border border-[var(--border)]">18:15</span>
+          </div>
+          <button id="btnVisited" onclick="toggleVisited()" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--card)] border border-[var(--border)] shadow">☐ Burayı Gezdik</button>
+        </div>
+
+        <!-- Stop Title + Taiwan Show Card Button -->
+        <div class="space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <h2 id="stopTitle" class="text-base sm:text-lg font-bold leading-snug">—</h2>
+            <span id="stopCostBadge" class="shrink-0 text-xs font-bold px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)]">0 TL</span>
+          </div>
+          <p id="stopTitleTw" class="text-xs font-semibold text-[var(--primary)]">—</p>
+
+          <!-- RED CRITICAL CLOCK ALARM -->
+          <div id="alarmBox" class="hidden p-2 rounded-lg border border-[var(--error)] bg-[var(--background)] text-xs font-bold text-[var(--error)]"></div>
+
+          <button onclick="openTwCard()" class="w-full py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 hover:opacity-95 transition">
+            <span>🇹🇼 Arkadaşına Telefonu Uzat — 10 Saniyelik Sürpriz Hikâye (台灣繁中故事卡)</span>
+          </button>
+        </div>
+
+        <!-- 5 TABS -->
+        <div class="flex items-center gap-1 overflow-x-auto pb-1 border-b border-[var(--card-border)] text-xs">
+          <button data-tab="story" onclick="setTab('story')" class="tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">📖 Hikâye</button>
+          <button data-tab="secrets" onclick="setTab('secrets')" class="tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">🕵️ Gizli Dipnot</button>
+          <button data-tab="guide" onclick="setTab('guide')" class="tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">🧭 Gezi · 📸 Foto</button>
+          <button data-tab="food" onclick="setTab('food')" class="tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">👨‍🍳 Yemek &amp; Gurme</button>
+          <button data-tab="refs" onclick="setTab('refs')" class="tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">🔗 Kaynak &amp; Harita</button>
+        </div>
+
+        <!-- TAB CONTENT -->
+        <div id="tabContent" class="text-xs sm:text-sm space-y-2.5 leading-relaxed min-h-[235px]"></div>
+
+        <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between text-xs">
+          <span id="stopCounter" class="text-[var(--muted-foreground)] font-mono">Durak 1 / 6</span>
+          <a id="quickMapBtn" href="#" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-bold">📍 Google Haritalar'da Aç ↗</a>
+        </div>
+      </aside>
+    </main>
+
+    <!-- COLLAPSIBLE HOTEL & BUDGET DRAWER -->
+    <section id="choicesPanel" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
+        <div>
+          <h3 class="text-sm font-bold">🏨 Otel &amp; 🍽️ Gurme Seçimlerim — Canlı Bütçe</h3>
+          <p class="text-[var(--muted-foreground)]">Seçimleriniz tarayıcıda (localStorage) saklanır.</p>
+        </div>
+        <button onclick="togglePanel('choicesPanel')" class="px-2.5 py-1 rounded border border-[var(--border)]">Kapat ✕</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <div class="font-bold">🏨 Sirkeci / Gülhane Otelleri (2 Gece, 2 Kişilik Oda · Kişi Başı)</div>
+          <div id="hotelList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="font-bold">🧾 Canlı Maliyet Dökümü</div>
+          <div id="budgetBreakdown" class="space-y-1 p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- TAIWANESE FRIEND LARGE-FONT SURPRISE STORY MODAL -->
+  <div id="twModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-6" onclick="if(event.target===this) closeTwCard()">
+    <div class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+        <span id="twModalBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">🌟 台灣旅遊網罕見秘辛</span>
+        <button onclick="closeTwCard()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs font-bold">關閉 ✕</button>
+      </div>
+      <h3 id="twModalTitle" class="text-lg sm:text-xl font-bold text-[var(--foreground)] leading-snug">—</h3>
+      <p id="twModalBody" class="text-base sm:text-lg text-[var(--foreground)] leading-relaxed"></p>
+      <div id="twModalSource" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs text-[var(--muted-foreground)]"></div>
+      <button onclick="closeTwCard()" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm">看完了！繼續前進 👉</button>
+    </div>
+  </div>
+
+<script>
+// =========================================================================
+// 1. HOTELS & DEFAULT WEATHER / TRANSIT STATE
+// =========================================================================
+const HOTELS = [
+  { id: "ipek", name: "Hotel İpek Palas (4★)", sub: "1926 tarihi bina · çatı terası · Sirkeci 2 dk", nightly: 3330 },
+  { id: "marmara", name: "Marmara Deluxe (4★)", sub: "Ücretsiz açık büfe kahvaltı · T1 3 dk", nightly: 3600 },
+  { id: "safa", name: "Safa Hotel Old City (3★)", sub: "4,7/5 puan · en ekonomik temiz seçenek", nightly: 3150 },
+  { id: "nowy", name: "Nowy Efendi Hotel", sub: "Ayasofya & Boğaz teraslı otantik butik", nightly: 4500 },
+  { id: "kybele", name: "Kybele Hotel", sub: "Mozaik lambalı tarihi konak · deniz terası", nightly: 4150 },
+  { id: "mansion", name: "Sirkeci Mansion", sub: "Osmanlı konağı · hamam/havuz · gülhane", nightly: 6840 },
+];
+
+const DEFAULT_WX = [
+  { temp: "6°C / Gece 2°C", rain: 35, wind: 26, note: "Sert Poyraz · Köprü rüzgârlı, bere & su geçirmez mont şart" },
+  { temp: "7°C / Akşam 3°C", rain: 25, wind: 22, note: "Parçalı bulutlu · 18:28 Salacak gün batımı için ideal" },
+  { temp: "6°C / Gece 2°C", rain: 40, wind: 28, note: "Serin kış havası · Yağmur artarsa 14:40 vapurunda kapalı salon" }
+];
+
+const DEFAULT_TRANSIT = {
+  halic: "Saatlik :45",
+  bogaz: "14:40 kalkış",
+  harem: "06:00–21:00 aktif"
+};
+
+const wm = (file) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=720`;
+
+// =========================================================================
+// 2. COMPLETE 3-DAY INTERACTIVE DATA
+// =========================================================================
+const DAYS = [
+  {
+    id: 0,
+    label: "1. Gün · 1 Şub Pzt",
+    stops: [
+      {
+        id: "d1-ist", code: "1.1", x: 75, y: 58, lat: 41.2753, lng: 28.7519, elev: 85,
+        time: "18:15 – 19:30", hour: 19.0,
+        transit: "TK0125 İniş + Havaist HVİST-11", flatTransit: "HVİST-11 Direkt Otobüs (Valiz Bagajda)",
+        walkKm: 0, flatWalkKm: 0, mode: "bus", q: "Istanbul Airport",
+        photoUrl: wm("İstanbul Havalimanı Airport 2019 16.jpg"),
+        title: "İstanbul Havalimanı (IST) → Sirkeci (HVİST-11)",
+        titleTw: "伊斯坦堡機場 (IST) → 直達巴士 HVİST-11 進市區",
+        alarm: "Uzun uçuş sonrası ilk geceyi yormadan sıcak bir yemekle kapatın!",
+        bubble: "12 saatlik uçuş bitti! Pasaport sonrası HVİST-11'e atlıyoruz; valizler bagajda, rahatça Sirkeci'ye iniyoruz.",
+        story: "Taipei (TPE) 10:15 kalkışlı TK0125 uçağı ~12–12,5 saat uçuşla 18:15–18:45 arası IST'e iner. Havaist HVİST-11 (Sultanahmet Hattı): IST → Minyatürk → Hasköy → Şişhane → Sirkeci (Kadıköy İskele Durağı) → Çatladıkapı (~42 km, 65–75 dk). 3+ kişiyseniz veya çok yorgunsanız taksi 45–60 dk (~1.800–2.200 TL).",
+        secrets: [
+          "Taksi seçerseniz 19:30 sonrası trafik açılır ama Hocapaşa sokakları akşam trafiğine kısmen kapalı olduğu için son 50–100 m yürünür.",
+          "Oteliniz Karaköy'deyse Sirkeci'den T1 tramvayla 1 durak (3 dk) geçebilir veya Şişhane durağında inip yokuş aşağı inebilirsiniz."
+        ],
+        twCard: {
+          badge: "💡 貼心抵達提醒 · 台灣直飛抵達夜",
+          title: "12 小時長途飛行後，直達巴士最輕鬆！",
+          body: "搭直飛班機 12 小時抵達伊斯坦堡後，這台 HVİST-11 機場巴士可以放大型托運行李，車程約 70 分鐘直接送我們到老城西爾凱吉（Sirkeci），不用在寒風中搬行李轉車！今晚吃點熱的就早點休息。",
+          source: "實測參考：背包客棧伊斯坦堡機場巴士攻略 + Havaist 官方路線"
+        },
+        guide: "Çıkış katında Havaist peronlarından HVİST-11 (Sultanahmet) otobüsüne binin. Sirkeci (Kadıköy İskele) durağında inip oteller bölgesine ~450 m düz yürüyün.",
+        photoGuide: "Terminal çıkışındaki dev lale tavanı ve köprüden geçerken gece Haliç ışıkları.",
+        when: "19:30 civarı otobüse biniş · ~20:45 Sirkeci otel girişi.",
+        costTC: 450, costForeign: 450,
+        refs: [
+          { label: "Havaist Resmî Hat & Saatler", url: "https://www.hava.ist/" },
+          { label: "Ekşi Sözlük: Havaist Yorumları", url: "https://eksisozluk.com/havaist--5942900" },
+          { label: "Reddit r/istanbul: IST Airport Transport", url: "https://www.reddit.com/r/istanbul/search/?q=IST+airport+havaist+sirkeci" },
+          { label: "背包客棧：伊斯坦堡機場交通討論", url: "https://www.google.com/search?q=site:backpackers.com.tw+%E4%BC%8A%E6%96%AF%E5%9D%A6%E5%A0%A1+Havaist" }
+        ]
+      },
+      {
+        id: "d1-sirkeci", code: "1.2", x: 416, y: 345, lat: 41.0145, lng: 28.9768, elev: 6,
+        time: "20:45 – 21:20", hour: 20.8,
+        transit: "450 m düz yürüyüş", flatTransit: "450 m düz yürüyüş",
+        walkKm: 0.45, flatWalkKm: 0.45, mode: "walk", q: "Sirkeci Train Station Istanbul",
+        photoUrl: wm("Istanbul Sirkeci Garı.jpg"),
+        title: "Sirkeci Otel Yerleşme & Sirkeci Garı (1890)",
+        titleTw: "飯店放行李 & 1890 東方快車終點站（Sirkeci Garı）",
+        alarm: "Gece 21:15 sonrası Sirkeci T1 Caddesi & Ankara–Hocapaşa aydınlık aksında kalın!",
+        bubble: "Otele yerleştik! Yanımızdaki 1890 yapımı Sirkeci Garı, efsanevi Orient Express'in son durağıydı.",
+        story: "1890'da Alman mimar August Jasmund'un yaptığı Sirkeci Garı, Paris'ten kalkan efsanevi Orient Express (Doğu Ekspresi) treninin son durağıydı. Agatha Christie 'Doğu Ekspresi'nde Cinayet' romanını bu trenle İstanbul'a geldikten sonra yazdı.",
+        secrets: [
+          "Garın içindeki renkli vitraylı bekleme salonu halka açık ve ücretsizdir; kışın yağmur bastırırsa 10 dakikalık harika sıcak sığınaktır.",
+          "Şubat'ta gece sıcaklık Boğaz rüzgârıyla 0–2°C hissedilir; kaymaz ayakkabı ve bere mutlaka giyin."
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網較少深入介紹 · 百年鐵道傳奇",
+          title: "1890 年《東方快車謀殺案》的真正終點站！",
+          body: "我們飯店旁邊這座紅白條紋火車站，就是當年從巴黎開往君士坦丁堡的豪華列車「東方快車（Orient Express）」終點站！19 世紀歐洲皇室、間諜和偵探小說女王阿嘉莎・克莉絲蒂，當年就是踏出這座車站的彩色玻璃大廳，第一次看見伊斯坦堡。",
+          source: "參考：Sirkeci Railway Station 歷史檔案 & GetYourGuide 台灣專欄"
+        },
+        guide: "Check-in yapıp sıcak giyinin. Gece çıkarken asla Tahtakale/Mahmutpaşa çarşı aralarına veya sahil yoluna (Kennedy Cad.) girmeyin.",
+        photoGuide: "Garın dışındaki at nalı kemerler ve önünden geçen kırmızı-beyaz T1 tramvayı.",
+        when: "~20:45–21:15 check-in; Şehzade Cağ Kebap için oyalanmadan çıkın.",
+        costTC: 0, costForeign: 0,
+        refs: [
+          { label: "Sirkeci Garı (Wikipedia)", url: "https://tr.wikipedia.org/wiki/%C4%B0stanbul_Sirkeci_Gar%C4%B1" },
+          { label: "Ekşi Sözlük: Sirkeci Garı", url: "https://eksisozluk.com/sirkeci-gari--177463" }
+        ]
+      },
+      {
+        id: "d1-dinner", code: "1.3", x: 402, y: 362, lat: 41.0128, lng: 28.9746, elev: 9,
+        time: "21:20 – 22:10", hour: 21.5,
+        transit: "Otelden 2–5 dk yürüyüş (veya Karaköy 1 km)", flatTransit: "Otelden 2–5 dk düz yürüyüş",
+        walkKm: 0.35, flatWalkKm: 0.35, mode: "walk", q: "Hocapasa Street Sirkeci Istanbul",
+        photoUrl: wm("20250104 Cağ kebabı.jpg"),
+        title: "İlk Akşam Yemeği · Tarihi & Gurme Lokanta Seçimi",
+        titleTw: "首晚晚餐選擇：柴火烤羊肉串／百年肉丸／24H 暖胃湯",
+        alarm: "KRİTİK SAAT: Şehzade 22:30'da kapanır (şiş 21:45'te bitebilir)! Kral Kokoreç 21:00'de kapanır, gitmeyin!",
+        bubble: "Hocapaşa Sokağı'ndayız! Şehzade Cağ Kebap mı, Vedat Milor'ün sevdiği 1893 Filibe Köftecisi mi, yoksa 7/24 Karaköy çorbası mı?",
+        story: "Hocapaşa Sokağı, Fatih Sultan Mehmet'in hocası Hoca Sinan Paşa'nın 550 yıllık mahallesidir; sokaktaki kubbeli taş yapı 1475 yapımı Hocapaşa Hamamı'dır. Bu sokak çevresinde hem 1893'ten kalma Filibe Köftecisi hem de İstanbul'un en ünlü cağ kebapçısı Şehzade bulunur.",
+        secrets: [
+          "Şiş biterse hemen yanındaki Kebapçı Özcan Usta (00:00), Bitlisli (23:00) ve 150 m ileride Kebapçı Müslüm (03:30) açıktır.",
+          "Vedat Milor Notu: 1893'te açılan Filibe Köftecisi (Ankara Cad. No:56) İstanbul'un en eski 2. köftecisidir (akşam kapanışını teyit edin; gece 21:15 sonrası Şehzade, Özcan Usta ve Karaköy Çorba Evi daha güvenilirdir)."
+        ],
+        twCard: {
+          badge: "🍢 首晚宵夜美食指南（免走遠路）",
+          title: "Erzurum 冰天雪地傳來的「橫躺柴火烤羊肉串」",
+          body: "一般土耳其烤肉（Döner）是垂直旋轉，但這種叫 Cağ Kebap 的烤羊肉是「橫著」在柴火上烤！師傅會直接用小鐵籤片下來配洋蔥和溫熱優格飲料（Ayran）。這條巷子自 1475 年就是奧斯曼學者的老街，就在飯店旁走路 3 分鐘！",
+          source: "美食考據：Ekşi Sözlük · Vedat Milor 推薦清單 · 台北旅人食記"
+        },
+        guide: "'👨‍🍳 Yemek & Gurme' sekmesinden ilk gece yemeğinizi seçin; bütçe ve konuşma balonu anında güncellensin.",
+        photoGuide: "Odun ateşinde yatay kızaran cağ kebap veya Karaköy'de gece buharı tüten kase çorba.",
+        when: "21:15–22:00 arası (Cağ kebap şişi tükenmeden!).",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d1_dinner",
+        mealOptions: [
+          { id: "cag", tag: "🔥 Ana Plan · Otelin Yanı", name: "Şehzade Cağ Kebap (Hocapaşa)", desc: "2–5 dk yürüyüş · Odun ateşinde cağ kebap + açık ayran + kadayıf dolması (Kapanış 22:30, yedek: Özcan Usta 00:00)", cost: 800, bubble: "Şehzade'de odun ateşinde cağ kebap ve kadayıf dolması aldık; ilk gece için ilaç gibi!" },
+          { id: "filibe", tag: "🏆 Vedat Milor · 🏛️ 1893", name: "Filibe Köftecisi (1893, Sirkeci) / Özcan Usta", desc: "133 yıllık asırlık köfteci (erken kapanabilir → kapalıysa Özcan Usta 00:00'a kadar açık)", cost: 450, bubble: "Sirkeci'nin 1893 tarihli efsane lezzet durağına uğradık; tam bir gurme açılışı!" },
+          { id: "balik", tag: "🐟 Hafif & Sahil", name: "Karaköy Balık Dürüm (Lion / Marmara)", desc: "Köprüden 12 dk (1 km) veya T1 3 dk · 00:00'a kadar açık, nar ekşili baharatlı balık dürüm + şalgam", cost: 325, bubble: "Galata Köprüsü'nü geçip gece 00:00'a açık Lion/Marmara'dan nar ekşili balık dürüm kaptık!" },
+          { id: "corba", tag: "🍲 7/24 Sıcak · Ekonomik", name: "Karaköy Çorba Evi (7/24) + Ortaya Dürüm", desc: "Mumhane Cad. No:35 · 20 çeşit sıcak çorba + yan dükkandan ortaya 1 balık dürüm kombini", cost: 350, bubble: "7/24 açık Karaköy Çorba Evi'nde sıcak mercimek + ortaya balık dürüm yaptık!" },
+          { id: "kokorec", tag: "🌙 Gece Sokağı", name: "Galata Kokoreç & Midye (veya Taksim Islak)", desc: "Yüksek Kaldırım girişi · (Kral Kokoreç 21:00'de kapandığı için Galata hattı)", cost: 325, bubble: "Kral Kokoreç 21:00'de kapandığı için Galata girişinde gece kokoreç & midye yaptık!" }
+        ],
+        refs: [
+          { label: "Ekşi Sözlük: Şehzade Cağ Kebap", url: "https://eksisozluk.com/sehzade-cag-kebap--3548358" },
+          { label: "Vedat Milor: Filibe Köftecisi (1893)", url: "https://www.google.com/search?q=Vedat+Milor+Filibe+Koftecisi+Sirkeci" },
+          { label: "Karaköy Çorba Evi (Harita)", url: "https://www.google.com/maps/search/?api=1&query=Karakoy+Corba+Evi+Mumhane" }
+        ]
+      },
+      {
+        id: "d1-bridge", code: "1.4", x: 410, y: 286, lat: 41.0199, lng: 28.9732, elev: 4,
+        time: "22:05 – 22:15", hour: 22.1,
+        transit: "500 m düz köprü (T1 ile 3 dk)", flatTransit: "T1 Tramvay ile 3 dk (rüzgârsız)",
+        walkKm: 0.95, flatWalkKm: 0.15, mode: "walk", q: "Galata Bridge Istanbul",
+        photoUrl: wm("Fishermen on Galata Bridge.JPG"),
+        title: "Galata Köprüsü (Üst Kaldırım · Güvenli Altın Koridor)",
+        titleTw: "加拉達大橋（夜間安全走廊・東側上層人行道）",
+        alarm: "Güvenlik: Karaköy'e inince SOLA (Perşembe Pazarı) DÖNMEYİN! Daima SAĞA (Galataport) veya karşıya!",
+        bubble: "Köprünün Boğaz'a bakan üst kaldırımındayız! Orhan Veli'nin 'Galata Köprüsü' şiiri tam burada yazıldı.",
+        story: "Orhan Veli'nin 'Galata Köprüsü'nden geçerken / Bakıyorum hepinize' dizelerinin mekânı. Güney ucu (Eminönü) Osmanlı Doğu yakasını, kuzey ucu (Karaköy/Galata) ise Ceneviz Avrupa yakasını birbirine bağlardı.",
+        secrets: [
+          "Alt kattaki lokantalar geç saatte kapanınca üst kaldırım (tramvay ve olta balıkçıları tarafı) çok daha aydınlık ve güvenlidir.",
+          "Yorgunsanız yemekten sonra buraya çıkmadan direkt otele dönüp ertesi güne dinlenebilirsiniz."
+        ],
+        twCard: {
+          badge: "🌃 夜間安全走法 & 詩人橋",
+          title: "連接「鄂圖曼東方」與「歐洲租界」的百年大橋",
+          body: "走上這座橋的「上層右側人行道」最重要！左邊過橋後是夜晚漆黑的五金工業區不能走；右轉則是 24 小時保全巡邏的 Galataport 港區。橋上冬天深夜仍有釣客，風很大但燈火很美！",
+          source: "伊斯坦堡夜間安全指南 · Orhan Veli 詩作地標"
+        },
+        guide: "Yaya altgeçitlerine girmeyin, tramvay durakları hizasındaki ışıklı hemzemin yaya geçitlerini kullanın.",
+        photoGuide: "Olta balıkçılarının arasından gece ışıklı Yeni Cami ve Süleymaniye silueti.",
+        when: "22:00–22:15 (Enerjiniz yerindeyse).",
+        costTC: 0, costForeign: 0,
+        refs: [
+          { label: "Galata Köprüsü (Wikipedia)", url: "https://tr.wikipedia.org/wiki/Galata_K%C3%B6pr%C3%BCs%C3%BC" },
+          { label: "Ekşi Sözlük: Galata Köprüsü", url: "https://eksisozluk.com/galata-koprusu--40806" }
+        ]
+      },
+      {
+        id: "d1-kamondo", code: "1.5", x: 432, y: 248, lat: 41.0238, lng: 28.9739, elev: 38,
+        time: "22:15 – 22:25", hour: 22.3,
+        transit: "550 m dik yokuş & Kamondo basamakları", flatTransit: "🔋 Yokuşsuz: Karaköy F2 Tünel (90 sn, son 22:45)",
+        walkKm: 0.55, flatWalkKm: 0.15, mode: "walk", q: "Camondo Stairs Istanbul",
+        photoUrl: wm("İstanbul - Kamondo Merdivenleri - Mart 2013.JPG"),
+        title: "Bankalar Cad. & Kamondo Merdivenleri (1870)",
+        titleTw: "銀行街 & 1870 卡蒙多曲線階梯（對面是 710 年熱那亞宮殿）",
+        alarm: "F2 Tünel son sefer 22:45! Şiddetli yağmurda Kamondo taşları kaygan olur.",
+        bubble: "Banker Kamondo torunları yokuşta düşmesin diye bu S kıvrımlı merdiveni yaptırdı! Karşısı 1316'dan kalma Ceneviz sarayı!",
+        story: "19. yüzyıl Osmanlı İmparatorluğu'nun 'Wall Street'i olan Bankalar Caddesi'ndeki Art Nouveau merdiven, Sefarad Yahudi banker Abraham Salomon Kamondo tarafından torunları Avusturya Lisesi'ne rahat çıksın diye yaptırıldı.",
+        secrets: [
+          "Tam karşısındaki taş bina Bereket Han (Palazzo del Comune, 1316), Galata ayrı bir İtalyan Ceneviz kolonisi iken valinin sarayıydı — 710 yıllıktır!",
+          "Yokuşsuz Modu açarsanız Karaköy'den F2 Tünel'e binip kuleye yukarıdan yokuş aşağı inersiniz."
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 銀行街百年故事",
+          title: "猶太金融大亨為了疼孫子，蓋了這座「S 型防跌階梯」",
+          body: "1870 年代這裡是鄂圖曼帝國的華爾街！大銀行家 Kamondo 怕孫子上學走斜坡跌倒，特別設計了這座優雅的弧形雙向階梯——就算失足滑倒也不會滾到山腳。更驚人的是它對面的石頭建築（Bereket Han）竟是 1316 年義大利熱那亞人的總督府，已經 710 歲了！",
+          source: "實測核對：台灣部落格多僅拍照打卡，少見提及對面 1316 年熱那亞總督府"
+        },
+        guide: "Yorulmadıysanız merdivenlerden ağır ağır çıkın; yorulduysanız '🔋 Yokuşsuz Mod' ile F2 Tünel'i kullanın.",
+        photoGuide: "Merdivenin en üst sahanlığından aşağıya doğru S kıvrımları ve Bankalar Cad. derinliği.",
+        when: "22:15–22:25 (F2 son sefer 22:45!).",
+        costTC: 0, costForeign: 0,
+        refs: [
+          { label: "Kamondo Merdivenleri (Wikipedia)", url: "https://tr.wikipedia.org/wiki/Kamondo_Merdivenleri" },
+          { label: "Bereket Han / Ceneviz Sarayı", url: "https://en.wikipedia.org/wiki/Palazzo_del_Comune_(Istanbul)" }
+        ]
+      },
+      {
+        id: "d1-galata", code: "1.6", x: 430, y: 228, lat: 41.0256, lng: 28.9742, elev: 62,
+        time: "22:25 – 23:05", hour: 22.6,
+        transit: "Karaköy'e iniş + T1 Tramvay (son ~00:00)", flatTransit: "Galip Dede iniş + T1 Tramvay 3 dk",
+        walkKm: 1.0, flatWalkKm: 0.45, mode: "tram", q: "Galata Tower Istanbul",
+        photoUrl: wm("Istanbul Galata Tower IMG 7475 1800.jpg"),
+        title: "Galata Kulesi Gece Meydanı (1348) & Sirkeci Dönüş",
+        titleTw: "加拉達石塔夜景廣場 (1348) & 搭 T1 電車回飯店",
+        alarm: "Kule terası kışın 22:00'de kapanır! Kuledibi'nden Kasımpaşa'ya inen tenha sokaklara girmeyin, son T1 ~00:00.",
+        bubble: "1632'de Hezarfen bu kulenin tepesinden kanat takıp Boğaz'ı uçarak Üsküdar'a indi! Şimdi T1'le 3 dakikada otele!",
+        story: "1348'de Cenevizlilerin diktiği gözetleme kulesi. 1632 yılında Hezarfen Ahmed Çelebi kollarına taktığı dev kanatlarla lodos rüzgârını yakalayarak kulenin tepesinden uçtu ve Boğaz'ı geçip Üsküdar'a indi.",
+        secrets: [
+          "Güvenlik: Büyük Hendek / Galip Dede aksında kalın; arka sokakta 'mekan gösterelim' diyen hanutçulara kulak asmayın.",
+          "Tamamı yürüyerek gece turu ~3,0 km; T1 + F2 destekli ~1,2 km tutar."
+        ],
+        twCard: {
+          badge: "🦅 伊斯坦堡版達文西 · 1632 飛越歐亞海峽",
+          title: "17 世紀竟然真的有人裝上翅膀，從這座塔飛過海峽去亞洲！",
+          body: "這座 1348 年蓋的圓石塔雖然晚上 22:00 關門不能登頂，但夜間點燈超浪漫！歷史記載 1632 年有位鄂圖曼科學家 Hezarfen，自己製作了老鷹般的巨大翅膀，趁著強風從塔頂一躍而下，滑翔飛越整個博斯普魯斯海峽降落在對岸亞洲區！",
+          source: "歷史典故：Evliya Çelebi《旅行記》· 台灣旅人夜拍熱點"
+        },
+        guide: "Büyük Hendek veya Serdar-ı Ekrem başından gece kulesini çekip yokuş aşağı Karaköy'e inin ve T1 tramvayıyla Sirkeci'ye dönün.",
+        photoGuide: "Serdar-ı Ekrem Sokak başından iki tarihî bina arasından yükselen ışıklı kule.",
+        when: "22:25–22:45 · ~23:05 Sirkeci otelde uyku.",
+        costTC: 45, costForeign: 45,
+        refs: [
+          { label: "Galata Kulesi (Wikipedia)", url: "https://tr.wikipedia.org/wiki/Galata_Kulesi" },
+          { label: "Reddit r/istanbul: Galata Night Safety", url: "https://www.reddit.com/r/istanbul/search/?q=galata+night+safe" }
+        ]
+      }
+    ]
+  },
+  {
+    id: 1,
+    label: "2. Gün · 2 Şub Salı",
+    stops: [
+      {
+        id: "d2-bfast", code: "2.1", x: 446, y: 282, lat: 41.0226, lng: 28.9756, elev: 5,
+        time: "08:15 – 09:35", hour: 9.0,
+        transit: "Otel veya Karaköy ~1 km yürüyüş (12 dk)", flatTransit: "Otel veya T1 Tramvay 1 durak (3 dk)",
+        walkKm: 1.0, flatWalkKm: 0.25, mode: "walk", q: "Tarihi Karakoy Borekcisi Istanbul",
+        photoUrl: wm("Galataport night.jpg"),
+        title: "Sabah Kahvaltısı (Otel vs. Tarihi Karaköy Börekçisi)",
+        titleTw: "週二早餐（飯店免費自助餐 vs. 卡拉柯伊百年水煮千層餅）",
+        alarm: "Haliç Vapuru Karaköy'den tam :45'te (09:45) kalkar! 09:40'ta iskelede olun.",
+        bubble: "Bugün valiz yok, tempo harika! Kahvaltıyı otelde mi yoksa 1890'ların Tarihi Karaköy Börekçisi'nde mi yapalım?",
+        story: "Bugün Avrupa'nın Haliç kıyısından başlayıp Anadolu Yakası'na geçeceğimiz, akşam da trafiksiz Beyoğlu'yla kapatacağımız gün. Karaköy tarafında sabah için Tarihi Karaköy Börekçisi, tatlı/kahve için ise 1843/1949 kökenli Karaköy Güllüoğlu bulunur.",
+        secrets: [
+          "İsmet Baba'da öğle balığı + Kadıköy'de midye/lahmacun tadımı olacağı için kahvaltıda aşırı doymamak çok mantıklı olur.",
+          "Yakın Gurme: Karaköy Lokantası (Michelin Bib Gourmand — Salı öğle esnaf yemekleri, akşam mezeleri efsanedir) ve Mahal Antep de Karaköy'dedir."
+        ],
+        twCard: {
+          badge: "🥐 今日路線節奏：完全無行李、超 Chill 的一日！",
+          title: "早上逛金角灣古董街，下午去亞洲岸吃海鮮看夕陽",
+          body: "昨天搭長途飛機辛苦了！今天特意排最輕鬆的「文化＋街區＋美食」路線，不用在飯店退房搬行李。等一下 09:45 要搭渡輪進金角灣，提醒自己早餐別吃太飽，因為下午有海邊老餐廳和卡德柯伊市場小吃！",
+          source: "行程設計邏輯 + Karaköy Güllüoğlu / Börekçisi 介紹"
+        },
+        guide: "'👨‍🍳 Yemek & Gurme' sekmesinden kahvaltı seçiminizi yapın; 09:40'ta Karaköy Haliç İskelesi'nde olun.",
+        photoGuide: "Sabah ışığında Galata Köprüsü üzerinden balıkçılar ve Tarihi Yarımada.",
+        when: "08:15–09:35 · 09:45 Haliç Vapuru'na yetişin.",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d2_bfast",
+        mealOptions: [
+          { id: "hotel", tag: "🏨 Ekonomik · 0 TL", name: "Otelde Açık Büfe Kahvaltı", desc: "Konaklamaya dahil (0 TL) · Sonra 12 dk köprü yürüyüşü veya T1 ile Karaköy", cost: 0, bubble: "Otelde 0 TL kahvaltıyı yapıp 09:45 Haliç vapuruna yürüyüşe geçtik!" },
+          { id: "borek", tag: "🏛️ 1890'lar · Sokak Klasiği", name: "Tarihi Karaköy Börekçisi (Su Böreği + Çay)", desc: "Kıymalı / peynirli sıcak su böreği + ince belli çay (~150–250 TL) · İskelenin dibi", cost: 200, bubble: "Tarihi Karaköy Börekçisi'nde çıtır su böreği ve çay içtik; iskele hemen 2 adım ötede!" },
+          { id: "gullu", tag: "🏆 Baklava Efsanesi · 🏛️ 1843", name: "Karaköy Güllüoğlu (Baklava + Çay Sabahı)", desc: "Gaziantep 1843 kökenli, İstanbul'un ilk baklavacısı (~250–350 TL) · İskeleye 4 dk", cost: 300, bubble: "Karaköy Güllüoğlu'nda taze fıstıklı baklava + çayla tatlı bir sabah başlangıcı yaptık!" }
+        ],
+        refs: [
+          { label: "Ekşi Sözlük: Tarihi Karaköy Börekçisi", url: "https://eksisozluk.com/tarihi-karakoy-borekcisi--2651841" },
+          { label: "Karaköy Güllüoğlu", url: "https://www.karakoygulluoglu.com/" }
+        ]
+      },
+      {
+        id: "d2-balat", code: "2.2", x: 158, y: 168, lat: 41.0315, lng: 28.9493, elev: 44,
+        time: "09:45 – 12:15", hour: 10.8,
+        transit: "Haliç Vapuru (:45 kalkış, 20 dk) [Yedek: T5]", flatTransit: "Haliç Vapuru + Sahilden Vodina (yokuşsuz)",
+        walkKm: 2.2, flatWalkKm: 1.1, mode: "ferry", q: "Sveti Stefan Bulgarian Church Balat Istanbul",
+        photoUrl: wm("Bulgarian St. Stephen Church in Istanbul 2019.jpg"),
+        title: "Haliç Vapuru → Demir Kilise, Patrikhane, Balat & Antikacılar",
+        titleTw: "金角灣渡輪 → 鑄鐵教堂、牧首教堂（205 年鎖死之門）＆巴拉特古董街",
+        alarm: "Antikacılar 10:30–11:00 arası açılır; gündüz çok güvenli! 12:20'de Üsküdar vapuru için iskeleye inin.",
+        bubble: "Dünyanın ayakta kalan TEK dökme demir kilisesi! Patrikhanede 205 yıldır kilitli Kinakapı'yı ve Kanlı Kilise'yi gör!",
+        story: "Haliç vapuruyla direkt Fener/Balat'a iniyorsunuz. 1898 yapımı Demir Kilise yumuşak sahil zeminine batmasın diye Viyana'da 500 ton dökme demir olarak dökülüp Tuna'dan gemilerle getirildi. 1601'den beri Fener Rum Patrikhanesi dünyadaki 300 milyon Ortodoksun Vatikan'ıdır. Vodina Caddesi üzerindeki antikacılar, 1890 Agora Meyhanesi, 1923 Tarihi Taş Fırın Evin ve 1938 Asrî Turşucu yolun üstündedir.",
+        secrets: [
+          "Kinakapı (Orta Kapı): Patrikhane avlusuna girerken sol üstte kapalı siyah kapı vardır — 1821'de Patrik V. Grigorios o kapıda asıldığı için kapı kilitlendi ve 205 yıldır hiç açılmadı!",
+          "Kanlı Kilise (Moğolların Meryemi): Kırmızı Mektep'in dibindeki küçük pembe kilise, 1453'ten beri hiç camiye çevrilmeden kalmış TEK Bizans kilisesidir (Fatih'in fermanı içeride asılıdır!).",
+          "'Çıfıt Çarşısı' deyimi Vodina Caddesi'ndeki çok dilli esnaftan doğdu; Asrî Turşucu (1938) ise Neşeli Günler filminin gerçek dükkânıdır."
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛（背包客棧／痞客邦幾乎沒人提過！）",
+          title: "全球唯一「組裝式鑄鐵教堂」＆ 鎖死 205 年的牧首黑門",
+          body: "為什麼這座白色教堂摸起來冰冰的？因為岸邊泥土太軟蓋石頭教堂會下沉，1898 年直接請維也納工廠鑄造 500 噸「鐵塊」坐船運來這裡像樂高一樣用螺絲拼起來！\n\n走進旁邊的東正教牧首教堂（地位就像東正教的梵蒂岡），注意看中門那扇「緊閉的黑門」——1821 年希臘獨立戰爭時牧首被吊死在門口，從那天起這扇門鎖死至今整整 205 年沒再開過！附近還有 1453 年征服後全城唯一沒被改成清真寺的拜占庭小教堂（Kanlı Kilise）。",
+          source: "實測驗證：痞客邦／背包客棧多只寫巴拉特彩色屋拍照，幾乎未提牧首 Kinakapı 與 Kanlı Kilise 歷史"
+        },
+        guide: "Sıfır yokuş sıralaması: 1) Demir Kilise (0 TL) → 2) Patrikhane (Hz. İsa sütunu & Kinakapı, 0 TL) → 3) Sancaktar Yokuşu'ndan Kırmızı Mektep & Kanlı Kilise → 4) Kiremit Cad. & Merdivenli Yokuş → Vodina Cad. Antikacıları & Balat Turşucusu.",
+        photoGuide: "Kiremit Caddesi (ücretsiz pastel cumbalı evler) ve Sancaktar Yokuşu ortasından Kırmızı Mektep.",
+        when: "10:05–12:15 (Gündüz güvenli ve canlı saatler; öğlen güneşiyle evler parlar).",
+        costTC: 50, costForeign: 50,
+        mealGroup: "d2_balat",
+        mealOptions: [
+          { id: "tursucu", tag: "🥒 1938 · Neşeli Günler", name: "Asrî Turşucu (1938) + Sokak Kahvesi (Ana Plan)", desc: "İsmet Baba öğle balığına yer kalsın diye 1 bardak karışık turşu suyu (~70 TL) + kahve (~180 TL)", cost: 250, bubble: "Neşeli Günler'in 1938'den kalma turşucusunda sirkeli/limonlu turşu suyu içtik, antikacıları gezdik!" },
+          { id: "forno", tag: "🔥 Odun Fırını Öğle", name: "Forno Balat / Balat Köftecisi + Tarihi Evin Fırını (1923)", desc: "İsmet Baba'yı atlayıp öğleyi burada pide/lahmacunla geçirme (~400 TL)", cost: 400, bubble: "Vodina Cad.'de Forno Balat'ın odun fırını pidesini ve 1923 taş fırın galetasını denedik!" },
+          { id: "agora", tag: "🏛️ 1890 · Tarihî Meyhane", name: "Agora Meyhanesi (1890) / Smelt & Co.", desc: "Türk edebiyatı ve sinemasının 136 yıllık Balat durağı (~600 TL)", cost: 600, bubble: "1890 tarihli efsane Agora Meyhanesi sokağından geçtik!" }
+        ],
+        refs: [
+          { label: "Şehir Hatları Üsküdar–Haliç Saatleri", url: "https://sehirhatlari.istanbul/tr/seferler/ic-hatlar/istanbul-ici-hatlar/uskudarhalic-hatti-37" },
+          { label: "Ekşi Sözlük: Balat & Demir Kilise", url: "https://eksisozluk.com/balat--42748" },
+          { label: "台灣部落格對照：巴拉特彩色屋與咖啡街", url: "https://www.google.com/search?q=site:pixnet.net+%E5%B7%B4%E6%8B%89%E7%89%B9+Balat" }
+        ]
+      },
+      {
+        id: "d2-kuzguncuk", code: "2.3", x: 696, y: 228, lat: 41.0345, lng: 29.0298, elev: 12,
+        time: "12:20 – 15:15", hour: 13.5,
+        transit: "Balat→Üsküdar Haliç Vapuru (35 dk) + Otobüs 5 dk", flatTransit: "Vapur + İETT Otobüs 5 dk (düz sahil)",
+        walkKm: 1.5, flatWalkKm: 0.7, mode: "ferry", q: "Ismet Baba Kuzguncuk Istanbul",
+        photoUrl: wm("Kuzguncuk houses.jpg"),
+        title: "Kuzguncuk & Tarihi İsmet Baba (1951) Boğaz Üstü Öğle Yemeği",
+        titleTw: "庫茲袞朱克彩色木屋區 & 1951 海上老字號 İsmet Baba 吃魚",
+        alarm: "Öğle yemeğini balık + salata + 2 hafif mezeyle tutun ki 15:35 Kadıköy midye/lahmacun tadımına yer kalsın!",
+        bubble: "Deniz sıfırındaki 1951 tarihli İsmet Baba'dayız! 'Derdini Marko Paşa'ya anlat'taki Marko Paşa bu mahalleden!",
+        story: "Cami, Ermeni kilisesi ve sinagogun aynı duvarları paylaştığı hoşgörü köyü Kuzguncuk. Şair Can Yücel'in yaşadığı sokaklar, direnişle korunan 700 yıllık İlya Bostanı ve Can Yücel'in pencere kenarında oturduğu 1951 yapımı İsmet Baba buradadır. Ayrıca 1929 yapımı Kuzguncuk Tarihi Fırını ve Üsküdar'da 1933 yapımı Kanaat Lokantası çok yakındır.",
+        secrets: [
+          "Marko Paşa Kimdi? Deyimdeki Dr. Marko Apostolidis, Kuzguncuk'ta yaşamış Kızılay kurucusu ve Sultan Abdülaziz'in başhekimidir; hastalarını sabırla dinleyip 'Çaresi yok' dediği için deyime dönüştü!",
+          "Balat'tan Üsküdar'a saatlik Haliç vapuru saatine denk gelmezse T5 + Eminönü–Üsküdar vapuruyla 20 dk'da geçin."
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 土耳其最溫暖的小漁村",
+          title: "清真寺、教堂、猶太會堂共用同一堵牆，還有 700 年老菜園",
+          body: "來到亞洲區完全不同於老城區的溫柔小鎮！這裡自古就是穆斯林、亞美尼亞人和猶太人比鄰而居的村子，這條街上清真寺與教堂就在隔壁。村民甚至集體抗議擋下財團，保住了村中央這塊種菜種了 700 年的社區農園！我們要在海上飄著的 1951 年老餐廳吃當季 2 月最肥美的鮮魚。",
+          source: "考據：Kuzguncuk 歷史 · Vedat Milor / Kanaat Lokantası (1933)"
+        },
+        guide: "Önce İskele yanındaki İsmet Baba'da hafif bir Boğaz balığı öğle yemeği (13:15–14:30), sonra İcadiye Cad. → Simitçi Tahir / Perihan Abla Sokak → Bostan (14:30–15:15).",
+        photoGuide: "Perihan Abla Sokağı renkli ahşap cumbalı evler ve İsmet Baba cam kenarından Boğaz Köprüsü.",
+        when: "13:15–14:30 Öğle (Rezervasyon önerilir) · 14:30–15:15 Yürüyüş.",
+        costTC: 95, costForeign: 95,
+        mealGroup: "d2_lunch",
+        mealOptions: [
+          { id: "ismet", tag: "🐟 1951 · Boğaz Suyu Üstünde", name: "İsmet Baba (Çinekop/İstavrit + Fava + Kalamar)", desc: "Kuzguncuk İskelesi yanı · Deniz sıfırı cam kenarı masa · hafif öğle (~900–1.500 TL)", cost: 1200, bubble: "İsmet Baba'da deniz sıfırı masada Şubat hamsisi/çinekopu yedik; Kadıköy midyelerine yer bıraktık!" },
+          { id: "kanaat", tag: "🏆 Vedat Milor · 🏛️ 1933", name: "Kanaat Lokantası (Üsküdar, 1933) + Kuzguncuk Fırını (1929)", desc: "Üsküdar'da 93 yıllık Osmanlı esnaf mutfağı, kazandibi & mantarlı pilav (~500 TL)", cost: 500, bubble: "Üsküdar'daki 1933 tarihli efsane Kanaat Lokantası'nda klasik Türk esnaf yemekleri tattık!" },
+          { id: "lightkuz", tag: "☕ Sadece Salep / Kahve", name: "Kuzguncuk Tarihi Fırını (1929) / Pita Kuzguncuk", desc: "Balat'ta yediyseniz burada sıcak salep + mantar kurabiye (~200–300 TL)", cost: 250, bubble: "1929 Kuzguncuk Tarihi Fırını'ndan kurabiye ve sıcak salep aldık!" }
+        ],
+        refs: [
+          { label: "Ekşi Sözlük: İsmet Baba", url: "https://eksisozluk.com/ismet-baba--189872" },
+          { label: "Vedat Milor: Kanaat Lokantası (1933)", url: "https://www.google.com/search?q=Vedat+Milor+Kanaat+Lokantasi+Uskudar" },
+          { label: "Kuzguncuk (Wikipedia)", url: "https://tr.wikipedia.org/wiki/Kuzguncuk" }
+        ]
+      },
+      {
+        id: "d2-kadikoy", code: "2.4", x: 706, y: 528, lat: 40.9906, lng: 29.0247, elev: 15,
+        time: "15:35 – 17:15", hour: 16.2,
+        transit: "Kuzguncuk → Kadıköy İETT / Minibüs (20 dk, 5,2 km)", flatTransit: "İETT Otobüs/Minibüs kapıdan kapıya",
+        walkKm: 1.8, flatWalkKm: 1.0, mode: "bus", q: "Kadikoy Balikcilar Carsisi Istanbul",
+        photoUrl: wm("Ioannina - kokoretsi.jpg"),
+        title: "Kadıköy Balıkçılar Çarşısı (İlk Midye!), Vedat Milor Durakları & Yeldeğirmeni",
+        titleTw: "卡德柯伊百年魚市場（第一次吃塞飯淡菜！）、1807 糖果老店 & 街頭壁畫",
+        alarm: "TEMPO UYARISI: 2. gün yoğun! 18:28 Salacak gün batımına rahat yetişmek için Kadıköy'ü kısa tutup en geç 17:15'te yola çıkın! Midyeyi kalabalık tezgahtan alın.",
+        bubble: "Arkadaşımız hayatında ilk kez midye dolma yiyor! Bol limon sıktık; 17:15'te Salacak gün batımına yetişmek üzere yola çıkıyoruz!",
+        story: "Antik adı Kalkedon ('Körler Ülkesi') olan Kadıköy, turistik Sultanahmet'in tam zıttı, yaşayan gerçek İstanbul'dur. Vedat Milor'ün övgüyle bahsettiği Halil Lahmacun ve Pideban (Haçapuri), 1807'den kalma Şekerci Cafer Erol, antikacılar sokağı (Tellalzade) ve bina boyu dev duvar resimlerinin (mural) olduğu Yeldeğirmeni buradadır.",
+        secrets: [
+          "Çarşı ortasındaki Ayia Efimia Rum Ortodoks Kilisesi (1694), 19. yüzyılda mucizevi şekilde ağladığına inanılan ikonalarıyla meşhurdur; cami ile kilise çarşıda yan yanadır.",
+          "Tellalzade Sokak (Antikacılar) çarşıdan sadece 3 dk yukarıdadır — ancak 17:15 çıkış saatini kaçırmamak için Yeldeğirmeni'ni opsiyonel tutabilirsiniz."
+        ],
+        twCard: {
+          badge: "🐚 台灣人最愛的街頭初體驗 · 「盲人之地」市集",
+          title: "第一次吃會擠滿滿檸檬的「土耳其香料塞飯淡菜」！",
+          body: "卡德柯伊在古希臘時期被笑稱為「盲人之地」（因為古人居然沒看到對面更美的半島），但現在卻是伊斯坦堡最地道、觀光客最少的生活市集！等一下要在攤位試吃「塞了肉桂香料飯的淡菜（Midye Dolma）」配國民脆餅 Lahmacun，旁邊還有 1807 年營業至今的粉紅糖果老店可以買伴手禮！提醒 17:15 準時出發去看夕陽。",
+          source: "美食考據：Vedat Milor 推薦 Halil Lahmacun & Pideban · 背包客棧美食"
+        },
+        guide: "Güneşli Bahçe Sokak'tan girin → kalabalık tezgahtan 6–8 midye dolma + Halil Lahmacun / Mercan Kokoreç paylaşın → Cafer Erol (1807) vitrini → vakit kalırsa Yeldeğirmeni mural'ları.",
+        photoGuide: "Cafer Erol'ün 1807 tarihli renkli şekerleme vitrini ve Yeldeğirmeni bina cephesi dev resimleri.",
+        when: "15:35–17:15 · 18:28 gün batımını kaçırmamak için en geç 17:15'te 12/12A otobüs veya taksiyle (15–20 dk) Salacak'a!",
+        costTC: 45, costForeign: 45,
+        mealGroup: "d2_snack",
+        mealOptions: [
+          { id: "street", tag: "🏆 Vedat Milor · İlk Midye!", name: "İlk Midye Dolma (6–8 ad.) + Halil Lahmacun + Kokoreç", desc: "Bol limonlu taze midye + Halil Lahmacun (Vedat Milor favorisi) + Mercan Kokoreç tadımı (~400 TL)", cost: 400, bubble: "İlk midye dolma denemesi tam not aldı! Üstüne Halil Lahmacun + kokoreç tadımı yaptık!" },
+          { id: "hacapuri", tag: "🏆 Vedat Milor · Gürcü Pidesi", name: "Pideban Haçapuri + Midye Dolma + Cafer Erol", desc: "Vedat Milor'ün yıllardır gittiği Kadıköy Haçapuri (peynirli/yumurtalı) + midye (~450 TL)", cost: 450, bubble: "Vedat Milor'ün övdüğü Pideban'da Haçapuri ve çarşıda taze midye yedik!" },
+          { id: "cafer", tag: "🍬 1807 · Tatlı & Kahve", name: "Şekerci Cafer Erol (1807) Lokum + Yeldeğirmeni Kahve", desc: "Akşam yemeğine aç gitmek isteyenlere sadece hediyelik lokum & kahve (~200 TL)", cost: 200, bubble: "1807 tarihli Şekerci Cafer Erol'dan akide şekeri/lokum alıp Yeldeğirmeni mural'larını gezdik!" }
+        ],
+        refs: [
+          { label: "Vedat Milor: Kadıköy Lezzet Rehberi", url: "https://www.gurmanatlas.com/bolge/kadikoy/" },
+          { label: "Ekşi Sözlük: Halil Lahmacun", url: "https://eksisozluk.com/halil-lahmacun--1991378" },
+          { label: "Şekerci Cafer Erol (1807)", url: "https://www.sekercicafererol.com.tr/" }
+        ]
+      },
+      {
+        id: "d2-salacak", code: "2.5", x: 616, y: 344, lat: 41.0211, lng: 29.0041, elev: 3,
+        time: "17:35 – 18:35", hour: 18.2,
+        transit: "12/12A Otobüs veya Taksi (3,8 km, 15–20 dk)", flatTransit: "Taksi veya 12/12A Otobüs (düz kıyı)",
+        walkKm: 0.9, flatWalkKm: 0.4, mode: "bus", q: "Semsi Pasa Mosque Salacak Istanbul",
+        photoUrl: wm("Evening in Istanbul (15852868549).jpg"),
+        title: "Salacak & Şemsi Paşa (Kuşkonmaz) Camii — Kız Kulesi Gün Batımı",
+        titleTw: "烏斯屈達爾沙灘・無鳥落清真寺・少女塔夢幻夕陽 (18:28)",
+        alarm: "Gün batımı ~18:28! 18:35'te buradan taksiye binmeyin (Yandex trafik 8/10!); 10 dk yürüyüp Üsküdar Vapuruna!",
+        bubble: "Gökyüzü turuncu-mora döndü! Şu minik camiye Sinan'ın rüzgâr tuzağı yüzünden martılar bile konamıyor!",
+        story: "1580'de Şemsi Paşa, Mimar Sinan'a 'Üstüne kuşların konup pislemeyeceği bir cami yap' deyince Sinan Boğaz ve Marmara dalga/rüzgârlarının çarpıştığı bu noktayı seçti. Tam karşıdaki Kız Kulesi (MÖ 400'ler) ise yılan kehaneti efsanesiyle İstanbul'un simgesidir.",
+        secrets: [
+          "Ultrasonik Rüzgâr Tuzağı: Sinan sadece rüzgâr akımını değil, dalgaların rıhtım taşlarına çarparken ürettiği titreşimi hesapladığı için kuşlar kubbeye konmaktan ürker ('Kuşkonmaz Camii').",
+          "Trafik Kuralı: Yandex Trafik 18:35'te köprüde 45–60 dk sürer; Üsküdar–Karaköy vapuru + F2 Tünel toplam ~28 dk ve sıfır trafiktir!"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 建築大師的「海鷗結界」",
+          title: "1580 年神級建築師打造的「海鷗永遠不敢降落」清真寺",
+          body: "18:28 日落時刻！前方海中央是流傳著「毒蛇預言公主」傳說的少女塔，身後就是這座超迷你的海邊清真寺。當年大臣要求天才建築師希南（Mimar Sinan）蓋一座不會被鳥大便弄髒的清真寺，大師算準了南北風交會與海浪拍岸的震動頻率，讓海鷗只要靠近屋頂就會受驚飛走，440 年來完全靈驗！",
+          source: "建築秘辛：Mimar Sinan Külliyesi · Salacak Sunset Guide"
+        },
+        guide: "Önce cami avlusunda dalgaları izleyin, sonra 150 m ilerideki Salacak kordon basamaklarında çay + kestane eşliğinde gün batımını izleyin.",
+        photoGuide: "TAM BURADAN ÇEK: Gün batımından (18:28) 10 dk sonra gökyüzü morarırken Salacak basamaklarından Kız Kulesi + arkada Topkapı & Ayasofya aynı kadrajda!",
+        when: "17:35–18:35 · 18:35'te 10 dk sahil yürüyüşüyle Üsküdar İskelesi'ne!",
+        costTC: 200, costForeign: 200,
+        refs: [
+          { label: "Şemsi Paşa Camii (Wikipedia)", url: "https://tr.wikipedia.org/wiki/%C5%9Eemsi_Pa%C5%9Fa_Camii" },
+          { label: "Ekşi Sözlük: Salacak Sahili", url: "https://eksisozluk.com/salacak--53198" }
+        ]
+      },
+      {
+        id: "d2-dinner", code: "2.6", x: 424, y: 194, lat: 41.0298, lng: 28.9735, elev: 52,
+        time: "18:45 – 22:30", hour: 20.5,
+        transit: "Üsküdar→Karaköy Vapur (15 dk) + F2 Tünel (90 sn) · 0 Trafik", flatTransit: "Vapur + F2 Tünel (90 sn) + 3 dk düz Asmalımescit",
+        walkKm: 1.2, flatWalkKm: 0.5, mode: "ferry", q: "Asmali Cavit Beyoglu Istanbul",
+        photoUrl: wm("Istiklal Avenue at Night (April 2011).jpg"),
+        title: "Beyoğlu F2 Tünel (1875) + İstiklal + Salı Akşamı Meyhane / Ocakbaşı",
+        titleTw: "1875 百年地下纜車 → 獨立大道夜遊＆傳統酒館／米其林炭烤晚餐",
+        alarm: "REZERVASYON ŞART! Gece 22:30 dönüşte arka sokaklara (Tarlabaşı/Kasımpaşa) sapmayın; T1 (son ~00:04) veya BiTaksi (~250 TL) kullanın.",
+        bubble: "1875 yapımı dünyanın en eski 2. yeraltı metrosuna bindik! İlk hafta halk korkmasın diye içine inek bindirmişler!",
+        story: "Üsküdar'dan vapurla 15 dk'da Karaköy'e geçip, Londra'dan sonra dünyanın en eski 2. yeraltı metrosu F2 Tünel (1875) ile 90 saniyede trafik görmeden Asmalımescit'e çıkıyorsunuz. Yemek öncesi 30 dk İstiklal Caddesi (St. Antuan Kilisesi 0 TL & nostaljik kırmızı tramvay) yürüyüp akşam mekana oturabilirsiniz.",
+        secrets: [
+          "İnek Deneyi (1875): F2 Tünel açıldığında İstanbullular 'yeraltı çöker' diye binmeyince Fransız mühendis Gavand ilk haftalarda vagonlara koyun, inek ve at bindirip halkı ikna etmiştir!",
+          "Dönüş: Karaköy'den T1 (3 dk, son ~00:04) veya Pera Palas önünden BiTaksi/Uber (5–8 dk, ~230–260 TL) ile güvenli dönüş!"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 世界第二老地鐵的可愛故事",
+          title: "1875 年世界第二古老地鐵！開幕第一週只敢載「牛和羊」",
+          body: "我們剛搭這班 90 秒爬上山坡的小地鐵叫 F2 Tünel，建於 1875 年，只比倫敦地鐵晚幾年！剛完工時伊斯坦堡居民害怕地底暗洞會塌陷死活不敢搭，法國工程師只好先讓「牛、羊、馬」坐車廂來回跑好幾週，大家看動物都平安無事才敢買票上車！",
+          source: "鐵道史料：İETT Tünel Tarihi · 台灣旅人較少知的細節"
+        },
+        guide: "19:15'te Tünel'den çıkınca 20:30'daki rezervasyona kadar İstiklal Caddesi'nde yürüyüp St. Antuan avlusunu (0 TL) görün; sonra seçtiğiniz mekana geçin.",
+        photoGuide: "İstiklal Caddesi üzerinde kırmızı nostaljik tramvay geçerken ve St. Antuan Kilisesi'nin akşam mumları.",
+        when: "19:15–20:15 Beyoğlu yürüyüşü · 20:30 Meyhane/Ocakbaşı.",
+        costTC: 100, costForeign: 100,
+        mealGroup: "d2_dinner",
+        mealOptions: [
+          { id: "cavit", tag: "🏆 Vedat Milor · Klasik Meyhane", name: "Asmalı Cavit (Asmalımescit — Yaprak Ciğer & Meze)", desc: "Tünel'den 3 dk yürüyüş · Klasik Beyoğlu meyhanesi, rakılı (~2.000–3.200 TL)", cost: 2600, bubble: "Vedat Milor'ün de sevdiği Asmalı Cavit'te yaprak ciğer ve mezelerle Salı gecesini kutladık!" },
+          { id: "eleos", tag: "🌊 Rum Meyhanesi · Haliç Manzara", name: "Eleos (Tünel / Beyoğlu)", desc: "Beyaz örtülü nezih Rum meyhanesi, deniz mahsullü mezeler (~2.800 TL)", cost: 2800, bubble: "Eleos'ta Haliç manzarasına karşı beyaz örtülü masada deniz mahsullü mezeler aldık!" },
+          { id: "ali", tag: "🌟 Michelin Bib Gourmand · Karaköy", name: "Ali Ocakbaşı (Karaköy — Duman Kokmayan Ocakbaşı)", desc: "Haliç gece manzaralı · Alkolsüz ~1.750 TL / Rakılı ~3.000 TL · T1 ile 3 dk", cost: 2200, bubble: "Michelin Bib Gourmand ödüllü Ali Ocakbaşı'nda duman kokmadan Haliç manzaralı kebap yedik!" },
+          { id: "despina", tag: "🎻 1946 · TSM Fasıl", name: "Madam Despina (1946, Feriköy)", desc: "En otantik eski İstanbul meyhanesi (~2.600 TL) + gidiş/dönüş taksi (~700 TL)", cost: 2950, bubble: "1946'dan kalma Madam Despina'da canlı TSM fasıl dinledik; taksiyle direkt otele dönüyoruz!" },
+          { id: "haci", tag: "🏛️ 1888 · Alkolsüz Osmanlı", name: "Hacı Abdullah Lokantası (1888) / Galataport", desc: "İstiklal'de 138 yıllık alkolsüz Osmanlı saray mutfağı (~650 TL) veya Galataport sahil", cost: 650, bubble: "1888 tarihli Hacı Abdullah Lokantası'nda tarihi Osmanlı yemekleri yedik!" }
+        ],
+        refs: [
+          { label: "Vedat Milor: Asmalı Cavit & Beyoğlu", url: "https://www.google.com/search?q=Vedat+Milor+Asmali+Cavit" },
+          { label: "Ekşi Sözlük: F2 Tünel & Asmalımescit", url: "https://eksisozluk.com/tunel--32391" },
+          { label: "Reddit r/istanbul: Meyhane Recommendations", url: "https://www.reddit.com/r/istanbul/search/?q=meyhane+asmali+cavit+eleos" }
+        ]
+      }
+    ]
+  },
+  {
+    id: 2,
+    label: "3. Gün · 3 Şub Çar",
+    stops: [
+      {
+        id: "d3-cagaloglu", code: "3.1", x: 396, y: 394, lat: 41.0112, lng: 28.9756, elev: 34,
+        time: "08:15 – 08:55", hour: 8.7,
+        transit: "Check-out · Valizler Otele Emanet · 450 m Cağaloğlu Yokuşu", flatTransit: "🔋 Yokuşsuz: Valiz emanet → T1 Tramvay 2 durak (4 dk)",
+        walkKm: 0.6, flatWalkKm: 0.2, mode: "walk", q: "Cagaloglu Hamami Istanbul",
+        photoUrl: wm("T1 Istanbul Tram with Hagia Sophia in the background, March 2024.jpg"),
+        title: "Valiz Emanet + Kahvaltı + Orhan Veli'nin Cağaloğlu Yokuşu",
+        titleTw: "退房寄放行李 + 早餐 + 大文豪 Orhan Veli 的文學印刷坡道",
+        alarm: "08:45'te otelden çıkın ki tam 09:00 Yerebatan açılışında kapıda olun!",
+        bubble: "Valizleri otele bıraktık! Yürüdüğümüz bu yokuş Orhan Veli'nin ve Sabahattin Ali'nin matbaaya yürüdüğü Bab-ı Ali!",
+        story: "Sirkeci otelinden Yerebatan'a çıkan Ankara Caddesi, Osmanlı'da başbakanlığın (Sadrazamlık) olduğu Bab-ı Ali yokuşudur. 100 yıl boyunca Türk basınının ve edebiyatının kalbiydi: Orhan Veli, Sait Faik, Sabahattin Ali ve Nazım Hikmet şiirlerini koltuklarının altında buradaki matbaalara taşırdı. Yol ortasında 1741 yapımı Cağaloğlu Hamamı vardır.",
+        secrets: [
+          "Sabahattin Ali 1940'ta kolu kırık/alçıdayken 'Kürk Mantolu Madonna'yı bu yokuştaki eski Meserret Kıraathanesi ve gazetelere tefrika olarak teslim etmiştir!",
+          "Bugün tüm gün otelin hep 5–12 dk çevresindeyiz — akşam Boğaz'ı boşuna iki kez geçmeden valizleri kapıp Harem'e geçeceksiniz."
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 土耳其國民作家散步坡",
+          title: "1940 年代的文學心臟：戴著石膏交稿《穿貂皮大衣的瑪丹娜》",
+          body: "別以為這只是一條普通的斜坡！在奧斯曼時期這是首相府大門（Bab-ı Ali），到了 1940 年代變成全土耳其報社與詩人的聖地。著名作家薩巴哈丁・阿里當年手臂打著石膏，就是在這條街的咖啡館交出暢銷小說《穿貂皮大衣的瑪丹娜》連載稿。台灣人來通常只搭電車經過，用走的才看得到 1741 年的古蹟澡堂！",
+          source: "文學史料：Sabahattin Ali & Orhan Veli Bab-ı Ali Anıları"
+        },
+        guide: "Check-out yapıp valizleri resepsiyona bırakın. Yokuş yormasın isterseniz '🔋 Yokuşsuz Mod' ile T1 tramvaya 2 durak binebilirsiniz.",
+        photoGuide: "Bab-ı Ali (İstanbul Valiliği) kapısı ve 1741 yapımı Cağaloğlu Hamamı girişi.",
+        when: "08:30 check-out · 08:45 yürüyüş · 09:00 tam Yerebatan!",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d3_bfast",
+        mealOptions: [
+          { id: "hotel", tag: "🏨 Dahil · 0 TL", name: "Otelde Açık Büfe Kahvaltı", desc: "0 TL · 08:45 çıkış, 09:00 Yerebatan açılışına tam zamanında", cost: 0, bubble: "Otelde kahvaltıyı yaptık, Cağaloğlu Yokuşu'ndan 09:00 Yerebatan'a çıkıyoruz!" },
+          { id: "teo", tag: "🍳 Çemberlitaş · 07:30 Açık", name: "Meşhur Menemenci Teo (Kavurmalı / Sucuklu)", desc: "07:30'da açılıyor (~250–400 TL) · 08:00 erken veya 10:35 Kapalıçarşı yolunda mola", cost: 325, bubble: "Menemenci Teo'da cızırdayan kavurmalı menemen yedik, Kapalıçarşı kapısındayız!" }
+        ],
+        refs: [
+          { label: "Ekşi Sözlük: Bab-ı Ali Yokuşu", url: "https://eksisozluk.com/bab-i-ali-yokusu--219421" },
+          { label: "Menemenci Teo (Harita)", url: "https://www.google.com/maps/search/?api=1&query=Menemenci+Teo+Fatih+Istanbul" }
+        ]
+      },
+      {
+        id: "d3-yerebatan", code: "3.2", x: 438, y: 422, lat: 41.0084, lng: 28.9779, elev: 36,
+        time: "09:00 – 09:40", hour: 9.2,
+        transit: "Otelden ~850 m (veya T1 2 durak)", flatTransit: "T1 Gülhane → Sultanahmet (4 dk)",
+        walkKm: 0.4, flatWalkKm: 0.15, mode: "walk", q: "Basilica Cistern Istanbul",
+        photoUrl: wm("Cisterna Basílica, Estambul, Turquía, 2024-09-28, DD 58-60 HDR.jpg"),
+        title: "Yerebatan Sarnıcı (09:00 Sıfır Sıra) & Roma Milyon Taşı",
+        titleTw: "09:00 搶頭香進地下水宮（零排隊！）＆ 羅馬世界 0 公里基準石",
+        alarm: "SAAT ALARMI: 10:15 sonrası tur gruplarıyla 45–60 dk kuyruk oluyor! Mutlaka 09:00'da girin!",
+        bubble: "Tam 09:00'da girdik, sıfır sıra! Ortadaki Ağlayan Sütun ölen kölelerin anıtı; çıkışta karşıdaki 0 km Milyon Taşı'na bak!",
+        story: "532'de Justinianus'un 336 mermer sütunla yaptırdığı dev sarnıç (Vakıflar devri sonrası TC 450 TL, MüzeKart geçmez / Yabancı 1.950 TL).",
+        secrets: [
+          "Ağlayan Sütun: Herkes Medusa'ya koşar ama ortalarda gövdesi hep ıslak olan tavus gözü oymalı sütun, inşaatta göçükte ölen kölelerin anıtıdır.",
+          "Milyon Taşı: Çıkış kapısının tam karşısındaki tek taş sütun parçası Doğu Roma'nın 0 km Sıfır Noktasıdır — dünyadaki tüm şehirlerin uzaklığı buradan ölçülürdü!"
+        ],
+        twCard: {
+          badge: "💡 背包客棧熱門話題・完整深度版",
+          title: "為什麼這根柱子千年不乾？＆ 出口對面被遺忘的「世界中心」",
+          body: "我們 09:00 一開門就衝進來，完全不用像部落客說的排隊一小時！裡面除了最紅的《地獄》倒立梅杜莎石像，中間那根永遠濕潤的「哭泣之柱」是為了紀念西元 532 年建水宮時喪命的奴隸。\n\n🌟 加碼隱藏點：走出水宮正對面馬路邊，有一根不起眼的斷裂石柱（Milyon Taşı）——那曾是整個東羅馬帝國的「世界零公里起點」喔！",
+          source: "台灣論壇對照：痞客邦多有哭泣之柱，極少提及出口對面的羅馬零公里石 Milyon Taşı"
+        },
+        guide: "09:00'da girin → sütun ormanı → ortada Ağlayan Sütun → en dip solda 2 Medusa → çıkışta Milyon Taşı.",
+        photoGuide: "Platform başından kehribar ışıkların suya yansıması ve en dipte ters Medusa başı.",
+        when: "09:00–09:40 (Açılış saati altın kuraldır).",
+        costTC: 450, costForeign: 1950,
+        refs: [
+          { label: "Yerebatan Resmî Sitesi", url: "https://yerebatan.com/" },
+          { label: "痞客邦遊記：地下水宮哭泣之柱與梅杜莎", url: "https://www.google.com/search?q=site:pixnet.net+%E5%9C%B0%E4%B8%8B%E7%9A%87%E5%AE%AE+%E5%93%AD%E6%B3%A3%E4%B9%8B%E6%9F%B1" },
+          { label: "Milyon Taşı (Wikipedia)", url: "https://tr.wikipedia.org/wiki/Milyon_Ta%C5%9F%C4%B1" }
+        ]
+      },
+      {
+        id: "d3-sultanahmet", code: "3.3", x: 458, y: 462, lat: 41.0054, lng: 28.9768, elev: 42,
+        time: "09:45 – 10:35", hour: 10.1,
+        transit: "300 m düz yürüyüş (3 dk)", flatTransit: "300 m düz yürüyüş (3 dk)",
+        walkKm: 0.3, flatWalkKm: 0.3, mode: "walk", q: "Sultanahmet Mosque Istanbul",
+        photoUrl: wm("Sultan Ahmed Mosque, Istanbul.jpg"),
+        title: "Ayasofya (Dışarıdan) + Sultanahmet Camii & Hipodrom (0 TL)",
+        titleTw: "聖索菲亞外觀・藍色清真寺（低頭鐵鍊與鴕鳥蛋）・古羅馬賽馬場",
+        alarm: "Kadınlar için başörtüsü (şal) çantanızda olsun; girişte kuyruk beklemezsiniz!",
+        bubble: "Batı avlu kapısındaki alçak zincire bak: Padişah bile atıyla girerken Allah'ın evinde boynunu eğmek zorundaydı!",
+        story: "537 yapımı Ayasofya dışarıdan 0 TL (üst galeri yabancıya 25 €). Karşısındaki 1616 yapımı Sultanahmet Camii (Blue Mosque) ve 100.000 kişilik Bizans Hipodromu'nda MÖ 1450 tarihli 3.500 yıllık Mısır Dikilitaşı ile MÖ 479 tarihli Yılanlı Sütun yan yana durur.",
+        secrets: [
+          "Alçak Demir Zincir: Batı kapısına bilerek alçak asılan zincir, camiye atla giren tek kişi olan Padişah'ı bile başını eğmeye (tevazuya) zorlardı!",
+          "Devekuşu Yumurtaları: Avizelerdeki beyaz yumurtalar örümcekleri kaçırıp 400 yıldır ağ örülmesini engeller.",
+          "Toprağın 4 m altında 532 Nika İsyanı'nda kılıçtan geçirilen 30.000 kişinin tarihi yatar."
+        ],
+        twCard: {
+          badge: "🌟 台灣罕見秘辛（鐵鍊）+ 💡 部落格熱門（鴕鳥蛋）",
+          title: "讓皇帝騎馬也得低頭的鐵鍊 ＆ 防蜘蛛的「真鴕鳥蛋」",
+          body: "走進藍色清真寺西門時記得抬頭看那條「低垂的鐵鍊」！過去只有蘇丹皇帝能騎馬進院子，建築師故意把鐵鍊掛低，連皇帝都必須低下頭免得撞到，象徵「在神面前人人都要謙卑」——這點台灣旅遊部落格幾乎沒寫過！\n\n💡 另外大吊燈上掛著白白的球，就是台灣網友最愛找的「真鴕鳥蛋」，因為乾燥後的氣味能驅趕蜘蛛不結網！廣場上的紅色方尖碑則已經 3,500 歲了，腳下四公尺曾埋著三萬名戰車賽暴動死者。",
+          source: "交叉比對：痞客邦（均有寫鴕鳥蛋，少提西門低垂鐵鍊與尼卡暴動 3 萬人）"
+        },
+        guide: "Ayasofya–Sultanahmet parkında durun → Sultanahmet'e Hipodrom tarafındaki BATI kapısından (alçak zincirin altından!) girin → çıkışta Alman Çeşmesi'nin altın kubbesine ve Dikilitaş kaidesine bakın.",
+        photoGuide: "İki cami arasındaki havuzlu park ve batı avlusunun revaklı kubbeleri.",
+        when: "09:45–10:35 (Öğle namazı kapanışından çok önce sakin).",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d3_kofte",
+        mealOptions: [
+          { id: "skip_kofte", tag: "⏩ Devam (Süleymaniye Sonrası Öğle)", name: "Burada Atıştırmalık Yok (Eminönü'de Öğle Yenecek)", desc: "0 TL · Kapalıçarşı → Süleymaniye → Vefa Bozacısı → Eminönü'de öğle yemeği", cost: 0, bubble: "Sultanahmet'i gezdik, şimdi dünyanın ilk AVM'si Kapalıçarşı'ya yürüyoruz!" },
+          { id: "sultan_kofte", tag: "🏛️ 1920 · Asırlık Köfteci", name: "Tarihi Sultanahmet Köftecisi (Selim Usta, 1920)", desc: "106 yıllık meşhur köfte & irmik helvası (~350–450 TL) · 1920'den beri aynı aile", cost: 400, bubble: "1920'den beri aynı aile tarafından işletilen Tarihi Sultanahmet Köftecisi'nden köfte tattık!" }
+        ],
+        refs: [
+          { label: "痞客邦實測：藍色清真寺鴕鳥蛋與方尖碑", url: "https://salixchung.pixnet.net/blog/posts/10332088015" },
+          { label: "Sultanahmet Camii (Wikipedia)", url: "https://tr.wikipedia.org/wiki/Sultan_Ahmet_Camii" },
+          { label: "Tarihi Sultanahmet Köftecisi (1920)", url: "https://eksisozluk.com/tarihi-sultanahmet-koftecisi--168731" }
+        ]
+      },
+      {
+        id: "d3-bazaar", code: "3.4", x: 300, y: 405, lat: 41.0106, lng: 28.9681, elev: 49,
+        time: "10:45 – 12:00", hour: 11.4,
+        transit: "~900 m (10 dk hafif yokuş)", flatTransit: "T1 Sultanahmet → Beyazıt/Çemberlitaş (4 dk)",
+        walkKm: 0.9, flatWalkKm: 0.4, mode: "walk", q: "Zincirli Han Grand Bazaar Istanbul",
+        photoUrl: wm("Grand Bazaar, Istanbul.jpg"),
+        title: "Kapalıçarşı (1461) & Zincirli Han (0 TL)",
+        titleTw: "1461 有頂大市集 & 黃紅迴廊秘密中庭 Zincirli Han",
+        alarm: "Kaybolmama kuralı: 1 No'lu Nuruosmaniye Kapısı'ndan girin!",
+        bubble: "1461'de kurulan dünyanın ilk AVM'sindeyiz! İçerideki sarı-kırmızı Zincirli Han gizli fotoğraf cenneti!",
+        story: "Fatih Sultan Mehmet'in 1461'de kurduğu 60'tan fazla sokaklı, 4.000 dükkanlı çarşı. İçindeki Zincirli Han 18. yüzyıl kervansarayıdır; ortasındaki Cevahir Bedesteni ise antikacıların kalbidir.",
+        secrets: [
+          "Esnaf çok ısrarcı olabilir; gülümseyip 'Bakıyoruz, teşekkürler' deyip devam etmek yeterli.",
+          "Yakındaki Gurme Esnaf Lokantası: Subaşı Lokantası (1956, Nuruosmaniye/Çarşı) — klasik sulu tencere yemekleri!"
+        ],
+        twCard: {
+          badge: "🕌 1461 年世界第一座室內百貨公司",
+          title: "超過 60 條巷子、4,000 間店的迷宮，這樣走才不會迷路！",
+          body: "有頂大市集建於 1461 年，當年就是為了籌措資金建造教堂與城市而蓋。我們不用在裡面亂逛買貴東西，只要直走到裡面這個鮮黃配磚紅色的「鎖鏈旅店中庭（Zincirli Han）」，看看 18 世紀絲路商隊停放駱駝休息的地方，超好拍又安靜！",
+          source: "建築指南：Kapalıçarşı Zincirli Han · 背包客棧防迷路路線"
+        },
+        guide: "1 No'lu Nuruosmaniye Kapısı'ndan girin → Kalpakçılarbaşı Caddesi'ni izleyin → sağdan Zincirli Han avlusuna girin → Cevahir Bedesteni → Beyazıt/Mercan çıkışı.",
+        photoGuide: "Zincirli Han'ın sarı-kırmızı taş kemerli avlusunun tam ortasındaki ağaç ve üst revaklar.",
+        when: "10:45–12:00 (12:15'te Süleymaniye'ye yürüyün ki 13:05 kapanışına kalmayın).",
+        costTC: 0, costForeign: 0,
+        refs: [
+          { label: "Kapalıçarşı (Wikipedia)", url: "https://tr.wikipedia.org/wiki/Kapal%C4%B1%C3%A7ar%C5%9F%C4%B1" },
+          { label: "Subaşı Lokantası (1956)", url: "https://eksisozluk.com/subasi-lokantasi--1332826" }
+        ]
+      },
+      {
+        id: "d3-suleymaniye", code: "3.5", x: 258, y: 324, lat: 41.0161, lng: 28.9640, elev: 58,
+        time: "12:15 – 13:15", hour: 12.6,
+        transit: "850 m yürüyüş + 550 m Vefa", flatTransit: "850 m (en yüksek nokta 58m) + aşağı iniş 550 m",
+        walkKm: 1.4, flatWalkKm: 1.1, mode: "walk", q: "Suleymaniye Mosque Istanbul",
+        photoUrl: wm("Süleymaniye Mosque, Istanbul, 20260606 0805 1307.jpg"),
+        title: "Süleymaniye Camii (1557) & Terası → Vefa Bozacısı (1876)",
+        titleTw: "蘇萊曼尼耶清真寺（13:05 午禱前！）& 1876 百年小米發酵飲 Vefa Boza",
+        alarm: "KRİTİK SAAT: Öğle ezanı 13:23! Cami içi ~13:05'te kapanır → ÖNCE içeri girin (12:15–12:40), SONRA teras (12:40–13:00)!",
+        bubble: "Mimar Sinan'ın nargilede tütün olmadan suyu fokurdatarak akustik test ettiği yer! Dışarıdaki mezarı bile pergel şeklinde!",
+        story: "Mimar Sinan'ın 1557'deki 'kalfalık eseri'. Hava akımıyla kandil islerini giriş üstündeki 'İs Odası'nda toplayıp hattat mürekkebi yapmıştır. Çıkıştaki 1876 yapımı Vefa Bozacısı'nda Atatürk'ün boza içtiği bardak sergilenir. Caminin tam karşısında 1924 yapımı efsanevi Erzincanlı Ali Baba Kuru Fasulyecisi vardır!",
+        secrets: [
+          "Nargile Efsanesi: 'Sinan camide nargile içiyor' diye şikayet edilince Kanuni baskında nargilede tütün olmadığını, Sinan'ın sadece suyu fokurdatarak sesin kubbeden yankısını (akustiği) test ettiğini görmüş!",
+          "Pergel Türbe: Dış duvar köşesinde Vefa'ya dönerken yer alan Mimar Sinan Türbesi'nin kuşbakışı planı üçgen bir mimar pergelidir."
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 建築之神的「無菸水煙壺」",
+          title: "皇上衝進清真寺抓偷懶，卻發現大師正在用「水煙壺」測音響！",
+          body: "這座 1557 年的清真寺沒有藍色清真寺那麼擁擠，反而是老外最愛的一座！當初工期拖太久，有人跟蘇丹打小報告說建築師希南整天在裡面抽水煙偷懶。蘇丹衝來突襲，才發現水煙壺裡根本沒有菸草——大師是在靠「咕嚕咕嚕」的水泡聲測試整個大圓頂的回音共鳴！\n\n另外他還利用氣流把全場油燈黑煙吸進門口的小房間收集起來，做成高級書法墨水！出門記得喝一杯 1876 年老店熱呼呼的小米發酵飲 Boza（配肉桂和烤鷹嘴豆）。",
+          source: "歷史典故：Süleymaniye Camii Akustik & İs Odası · Erzincanlı Ali Baba (1924)"
+        },
+        guide: "12:15'te doğrudan caminin içine girin → mihrap vitraylarına & akustiği sağlayan kubbe küplerine bakın → 12:40'ta arka terasta Haliç/Boğaz manzarasını çekin → çıkışta Vefa Bozacısı (~125 TL).",
+        photoGuide: "Arka bahçe duvarı üzerinden Haliç, Galata Kulesi ve Boğaz Köprüsü tek karede.",
+        when: "12:15–13:00 (13:05'te namaz için kapanmadan önce!).",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d3_vefa",
+        mealOptions: [
+          { id: "boza", tag: "🏛️ 1876 · Kış Klasiği", name: "Vefa Bozacısı (1876 — Tarçın & Leblebili Boza)", desc: "Atatürk'ün kadehinin sergilendiği 150 yıllık dükkanda sıcak kış bozası (~100–150 TL)", cost: 125, bubble: "1876 yapımı Vefa Bozacısı'nda tarçınlı ve leblebili kış bozası içtik!" },
+          { id: "alibaba", tag: "🏛️ 1924 · Kuru Fasulye", name: "Vefa Bozacısı + Erzincanlı Ali Baba Kuru Fasulye (1924)", desc: "Süleymaniye karşısı 102 yıllık bakır kazan kuru fasulye + pilav (~350 TL — o zaman Eminönü'nde hızlı yürünür)", cost: 350, bubble: "Süleymaniye karşısındaki 1924 tarihli Erzincanlı Ali Baba'da efsane kuru fasulye yedik!" }
+        ],
+        refs: [
+          { label: "Süleymaniye Camii (Wikipedia)", url: "https://tr.wikipedia.org/wiki/S%C3%BCleymaniye_Camii" },
+          { label: "Ekşi Sözlük: Vefa Bozacısı", url: "https://eksisozluk.com/vefa-bozacisi--47251" },
+          { label: "Erzincanlı Ali Baba (1924)", url: "https://eksisozluk.com/erzincanli-ali-baba--402290" }
+        ]
+      },
+      {
+        id: "d3-eminonu", code: "3.6", x: 350, y: 320, lat: 41.0176, lng: 28.9688, elev: 8,
+        time: "13:25 – 14:35", hour: 13.8,
+        transit: "1,1 km yokuş aşağı iniş", flatTransit: "1,1 km tamamı yokuş aşağı (çok rahat)",
+        walkKm: 1.1, flatWalkKm: 1.1, mode: "walk", q: "Rustem Pasha Mosque Istanbul",
+        photoUrl: wm("Spice Bazaar, Istanbul.jpg"),
+        title: "Rüstem Paşa Camii (1561) + Mısır Çarşısı & Öğle Yemeği",
+        titleTw: "魯斯坦帕夏清真寺（失傳珊瑚紅磁磚）+ 香料市集 & 午餐（趕 14:40 遊船）",
+        alarm: "14:40 Şehir Hatları Boğaz turuna binmek için 14:25'te Eminönü Boğaz İskelesi'nde olun! (Pandeli seçilirse tur 15:00 Turyol'a kayar.)",
+        bubble: "Rüstem Paşa'nın duvarlarındaki mercan kırmızısı 400 yıldır kimsenin sırrını çözemediği kayıp formül! Şimdi öğleyi seçelim!",
+        story: "Hasırcılar Caddesi üzerindeki gizli merdivenle çıkılan Rüstem Paşa Camii (1561), dünyada sadece 1555–1595 arası üretilebilmiş mercan kırmızısı İznik çinilerinin en zengin koleksiyonudur. Hemen yanında 1664 Mısır Çarşısı ve giriş kapısı üstünde 1901'den kalma Michelin rehberli Pandeli bulunur.",
+        secrets: [
+          "Kayıp Kırmızı Formülü: Ustaları ölünce o üç boyutlu parlak domates/mercan kırmızısının sırrı kayboldu; modern laboratuvarlar hâlâ birebir tutturamıyor.",
+          "Pandeli kuralı: Salı–Çarşamba açık ama e-posta rezervasyonu şart ve sadece tatlı/kahve kabul edilmiyor."
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 失傳四百年的「珊瑚紅瓷磚」",
+          title: "菜市場樓梯隱藏版清真寺：連現代實驗室都複製不出來的紅！",
+          body: "這座超低調的清真寺藏在香料市集旁二樓的秘密小樓梯上！牆面貼滿 1561 年的極品磁磚，其中那種立體感超強的「番茄珊瑚紅」只在歷史上短短存在過 40 年，老師傅過世後配方失傳，到今天化學實驗室都調不出來！\n\n旁邊香料市集樓上的 Pandeli 餐廳從 1901 年開到現在，連英國女王和奥黛麗赫本都吃過。",
+          source: "磁磚考據：Rüstem Paşa İznik Tiles · Pandeli (1901) Michelin"
+        },
+        guide: "Hasırcılar Cad.'den küçük taş kapı + döner merdivenle Rüstem Paşa'ya çıkın → Mısır Çarşısı'ndan geçin → öğle yemeği alıp 14:25'te Eminönü Boğaz İskelesi'ne yürüyün.",
+        photoGuide: "Rüstem Paşa iç duvarındaki lale/karanfil desenli mercan kırmızısı İznik çinileri.",
+        when: "13:25–14:30 · 14:40 vapuru için 14:25'te turnike!",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d3_lunch",
+        mealOptions: [
+          { id: "fast", tag: "⛴️ 14:40 Vapuruna Tam Yetişir", name: "Hızlı Öğle (Eminönü Balık Dürüm / Pide / Köfte)", desc: "Mısır Çarşısı çevresi (~250–400 TL) · 14:40 Şehir Hatları Kısa Boğaz Turuna tam yetişir!", cost: 325, bubble: "Hızlı balık dürüm yiyip tam 14:25'te Eminönü Boğaz İskelesi turnikesinden geçtik!" },
+          { id: "pandeli", tag: "🌟 Michelin · 🏛️ 1901", name: "Pandeli (1901, Turkuaz Çinili Tarihi Lokanta)", desc: "E-posta rezervasyon şart · Hünkarbeğendi (~1.000–1.600 TL) → Boğaz turu 15:00 Turyol'a kayar", cost: 1300, bubble: "1901 tarihli turkuaz çinili Pandeli'de Hünkarbeğendi yedik; 15:00 Turyol turuna geçiyoruz!" }
+        ],
+        refs: [
+          { label: "Rüstem Paşa Camii (Wikipedia)", url: "https://tr.wikipedia.org/wiki/R%C3%BCstem_Pa%C5%9Fa_Camii" },
+          { label: "Pandeli Resmî (Michelin)", url: "https://www.pandeli.com.tr/" },
+          { label: "Ekşi Sözlük: Pandeli", url: "https://eksisozluk.com/pandeli--139175" }
+        ]
+      },
+      {
+        id: "d3-bosphorus", code: "3.7", x: 646, y: 120, lat: 41.0846, lng: 29.0566, elev: 2,
+        time: "14:40 – 16:30", hour: 15.5,
+        transit: "Şehir Hatları Kısa Boğaz Turu (14:40, aktarmasız)", flatTransit: "Vapurda sıcak çay + oturarak Boğaz turu (0 efor!)",
+        walkKm: 0.3, flatWalkKm: 0.3, mode: "ferry", q: "Rumeli Fortress Istanbul",
+        photoUrl: wm("Rumeli Hisari 2013.jpg"),
+        title: "Şehir Hatları Kısa Boğaz Turu (14:40 Eminönü Kalkış & Dönüş)",
+        titleTw: "14:40 市營博斯普魯斯短程遊船（去程必坐左側！）",
+        alarm: "ALTIN OTURMA KURALI: Vapura binince GİDİŞTE SOL (İskele / Avrupa) tarafına oturun! Bilet TC 170 TL / Yabancı ~340 TL.",
+        bubble: "SOL tarafta oturuyoruz! Dolmabahçe, Ortaköy Camii ve Fatih'in sadece 4 ayda yaptırdığı Rumeli Hisarı yanımızdan akıyor!",
+        story: "Her gün Eminönü'nden 14:40'ta kalkıp aktarma olmadan Dolmabahçe, Çırağan, Ortaköy, Bebek yalıları ve Rumeli/Anadolu Hisarı önünden geçerek ~16:30'da tekrar Eminönü'ne döner (~1 sa 50 dk). Boğaz'ın en dar yerindeki (698 m) Rumeli Hisarı, 21 yaşındaki Fatih Sultan Mehmet tarafından 1452'de yalnızca 4 ayda inşa ettirilmiştir.",
+        secrets: [
+          "Üşürseniz sıcak alt/orta kapalı salondan cam kenarında çay + simit (~70–100 TL) keyfi yapın.",
+          "Yedek B Planları: 14:40 kaçarsa saat 15:00 Turyol (1,5 sa, ~250–350 TL) veya Üsküdar 15:15 → Aşiyan 15:45 halk vapuru."
+        ],
+        twCard: {
+          badge: "📸 攝影黃金座位 · 4 個月完工的歐亞鎖喉城堡",
+          title: "去程請死守船艙「左側」！一次看完皇宮與征服者城堡",
+          body: "這班 14:40 官方渡輪不需換船、來回 110 分鐘（外國人約 340 TL）！去程時所有經典建築——多爾瑪巴赫切新皇宮（國父凱末爾逝世處）、最上鏡的歐塔科伊水上清真寺、以及 21 歲的蘇丹穆罕默德二世為攻打君士坦丁堡、只花「4 個月」就搶建封鎖黑海的魯梅利城堡——通通在我們左邊！冷了就進暖氣艙喝熱紅茶配芝麻圈。",
+          source: "官網時刻確認：Şehir Hatları Kısa Boğaz Turu · 台灣攝影攻略"
+        },
+        guide: "Mısır Çarşısı'ndan 250 m yürüyüp Galata Köprüsü sağındaki Eminönü Boğaz İskelesi'ne 14:25'te geçin; biner binmez SOL tarafa geçin.",
+        photoGuide: "SOL pencereden Ortaköy Camii + Boğaz Köprüsü ve Rumeli Hisarı surları.",
+        when: "Tam 14:40 kalkış → ~16:30 Eminönü dönüş.",
+        costTC: 250, costForeign: 420,
+        refs: [
+          { label: "Şehir Hatları Kısa Boğaz Turu (Resmî)", url: "https://sehirhatlari.istanbul/tr/seferler/bogaz-turlari/kisa-bogaz-turu-82" },
+          { label: "Reddit r/istanbul: Short Bosphorus Cruise", url: "https://www.reddit.com/r/istanbul/search/?q=short+bosphorus+cruise+14+40" }
+        ]
+      },
+      {
+        id: "d3-pera", code: "3.8", x: 414, y: 162, lat: 41.0312, lng: 28.9739, elev: 66,
+        time: "16:35 – 18:40", hour: 18.0,
+        transit: "Galata Köprüsü → F2 Tünel (90 sn) → Pera Palas", flatTransit: "🔋 Yokuşsuz: Karaköy Güllüoğlu → F2 Tünel 90 sn → Düz yürüyüş",
+        walkKm: 2.1, flatWalkKm: 0.9, mode: "tram", q: "Pera Palace Hotel Istanbul",
+        photoUrl: wm("Pera Palace Hotel, Istanbul (53657021010).jpg"),
+        title: "Galata Gün Batımı (18:29) → İstiklal → Pera Palas Oteli (1892)",
+        titleTw: "加拉達夕陽 (18:29) → 佩拉宮飯店（1892 首座電梯 & 411 號房之謎）",
+        alarm: "18:45'te Karaköy'den T1 ile Sirkeci otele dönün ki 19:15 Harem vapuruna rahat yetişin!",
+        bubble: "1892'nin İstanbul'daki ilk elektrikli dantel asansörü burada! Agatha Christie'nin 411 numaralı odasının sırrını duydun mu?",
+        story: "1892'de Orient Express yolcuları için kurulan Pera Palas, saraylar dışında elektriğin, sıcak suyun ve ilk elektrikli asansörün kullanıldığı ilk İstanbul binasıdır. 101 numara Atatürk'ün müze odası, 411 numara Agatha Christie'nin odasıdır.",
+        secrets: [
+          "411 Numaralı Odanın Sırrı: Agatha Christie 1926'da 11 gün boyunca ortadan kayboldu; 1979'da 411 numaralı odanın döşemesi altında paslı bir demir anahtar bulundu!",
+          "Kapıdaki görevliye gülümseyerek ücretsiz lobi turu & dantel asansör fotoğrafı çekebilirsiniz (kahve/pasta şart değil, opsiyonel!)."
+        ],
+        twCard: {
+          badge: "🔑 偵探小說懸案 · 💡 台灣旅客最著迷的 411 號房",
+          title: "1892 年全城第一部電梯 ＆ 阿嘉莎「神隱 11 天」生鏽鑰匙之謎",
+          body: "搭 Orient Express 來的貴族當年就住這間佩拉宮飯店——這是伊斯坦堡除了皇宮之外第一棟有電燈、熱水和這座「紅色鐵絲花邊電梯」的大樓！大廳可以免費進去拍照！\n\n🌟 傳奇故事：阿嘉莎・克莉絲蒂曾在 1926 年神秘失蹤 11 天死不開口，直到 1979 年人們在她常住的「411 號房」木地板底下，竟然挖出一把生鏽的小鑰匙，被認為就是她這段神隱記憶的秘密線索！",
+          source: "考據：Pera Palas 411 Odası Hikâyesi · GetYourGuide 台灣專欄"
+        },
+        guide: "Vapurdan inip Galata Köprüsü'nü geçin (opsiyon: Güllüoğlu'nda baklava) → F2 Tünel (90 sn) veya Kamondo ile Galata/İstiklal → 18:10–18:40 Pera Palas lobisi & asansör fotoğrafı.",
+        photoGuide: "Lobideki 1892 yapımı kırmızı-demir dantel antika asansör ve Kubbeli Salon avizeleri.",
+        when: "16:35–18:40 · 18:45 Karaköy'den Sirkeci'ye dönüş.",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d3_pera",
+        mealOptions: [
+          { id: "photo", tag: "📸 Ücretsiz Lobi Turu · 0 TL", name: "Sadece Lobi & 1892 Asansör Fotoğrafı (Kahvesiz)", desc: "0 TL · Tarihi Orient Express atmosferi, Atatürk & Agatha Christie köşesi fotoğrafı", cost: 0, bubble: "Pera Palas'ın 1892 dantel asansörünü ve lobisini ücretsiz gezip fotoğrafladık!" },
+          { id: "coffee", tag: "☕ Tarihi Kahve Molası", name: "Patisserie de Pera / Kubbeli Salon (Kahve + Pasta)", desc: "Sadece kahve/çay ~350–500 TL · Pastalı ~600–850 TL", cost: 600, bubble: "Kubbeli Salon'da Orient Express havasında kahve ve pasta molası verdik!" }
+        ],
+        refs: [
+          { label: "Pera Palas 411 Gizemi (Wikipedia)", url: "https://tr.wikipedia.org/wiki/Pera_Palas" },
+          { label: "Ekşi Sözlük: Pera Palas", url: "https://eksisozluk.com/pera-palas--47840" }
+        ]
+      },
+      {
+        id: "d3-harem", code: "3.9", x: 642, y: 412, lat: 41.0086, lng: 29.0138, elev: 4,
+        time: "18:45 – 20:00+", hour: 19.6,
+        transit: "T1 Sirkeci (3 dk) → Valiz → Sirkeci–Harem Vapuru (20 dk)", flatTransit: "T1 3 dk + 400 m düz iskele + 20 dk feribot (0 köprü trafiği!)",
+        walkKm: 0.7, flatWalkKm: 0.5, mode: "ferry", q: "Harem Otogari Uskudar Istanbul",
+        photoUrl: wm("Sultanahmet ferry on the Bosphorus in Istanbul, Turkey 001.jpg"),
+        title: "Sirkeci Valiz → Sirkeci–Harem Vapuru → 20:00 Gemlik Otobüsü",
+        titleTw: "回西爾凱吉取行李 → 汽車渡輪直達 Harem → 20:00 往蓋姆利克長途巴士",
+        alarm: "İDO hafta içi 06:00–21:00 aktif! Lodos fırtına iptali varsa Sirkeci'den Marmaray (4 dk Üsküdar) + 5 dk taksi Harem! Bilette varış GEMLİK OTOGARI olsun!",
+        bubble: "Hiç karşı yakadan git-gel yapmadan valizleri aldık! 20 dklık Sirkeci–Harem vapuruyla köprü trafiğine takılmadan Gemlik'e!",
+        story: "2. ve 3. günlerin yerini değiştirdiğimiz için gün boyu hep Sirkeci otelinin dibindeydik; şimdi 3 dk'da otele uğrayıp valizleri alıyoruz ve 5 dk yürüyüp İDO Sirkeci–Harem arabalı vapuruna (20 dk, 54 TL İstanbulkart / 110 TL kredi kartı) binerek doğrudan Harem Otogarı kapısına iniyoruz.",
+        secrets: [
+          "✅ TEYİT EDİLDİ (15 Aralık 2026): İDO tarifesinde hat hafta içi 06:00–21:00 arası hâlâ Sirkeci'den çalışıyor (Yenikapı'ya taşınma gerçekleşmemiş).",
+          "Yolculuk günü İDO uygulamasından fırtına iptali olup olmadığını kontrol edin; iptalse Marmaray (4 dk) + 5 dk taksiyle Harem'e geçersiniz."
+        ],
+        twCard: {
+          badge: "🚌 完美收尾 · 零折返直接搭汽車渡輪去巴士站",
+          title: "不用塞在跨海大橋上！拿完行李搭 20 分鐘汽車渡輪直達車站",
+          body: "因為我們把「巴拉特＋亞洲岸」移到昨天、把「老城＋佩拉」留到今天，今天整天都在飯店旁 5–12 分鐘範圍內活動！現在只要花 3 分鐘搭電車回飯店拿行李，走 5 分鐘上這艘連汽車都能開上去的大渡輪，20 分鐘直接停在 Harem 長途巴士總站門口，完全閃過下班尖峰大塞車！",
+          source: "İDO 官方時刻確認 + İDO App 即時停航查詢建議"
+        },
+        guide: "18:45 T1 ile Sirkeci'ye inip valizleri alın → 19:15 Sirkeci–Harem vapuru → 19:45 Harem Otogarı → 20:00 Gemlik otobüsü (~2–2,5 saat, ~22:00–22:30 varış).",
+        photoGuide: "Vapur güvertesinden gece ışıklı Topkapı Sarayı ve Tarihi Yarımada'ya veda karesi.",
+        when: "18:45 Valiz · 19:15 Vapur · 20:00/20:30 Otobüs.",
+        costTC: 725, costForeign: 725,
+        refs: [
+          { label: "İDO Sefer Saatleri (Canlı Kontrol)", url: "https://www.ido.com.tr/tr/sefer-saatleri" },
+          { label: "Harem Otogarı (Harita)", url: "https://www.google.com/maps/search/?api=1&query=Harem+Otogari+Istanbul" }
+        ]
+      }
+    ]
+  }
+];
+
+// =========================================================================
+// 3. PERSISTENT STATE (LOCALSTORAGE) + WEB AUDIO + HYBRID MAP + LIVE WEATHER
+// =========================================================================
+const STORAGE_KEY = "ist_rehber_v3";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (_) {}
+
+let state = {
+  dayIdx: 0,
+  stopIdx: 0,
+  tab: "story",
+  audioOn: false,
+  flatMode: Boolean(saved.flatMode),
+  showSafety: false,
+  zoomMode: false,
+  mapMode: "svg",
+  playing: false,
+  speed: 1,
+  trafficLevel: saved.trafficLevel || 7,
+  hotelId: saved.hotelId || "ipek",
+  visited: saved.visited || {},
+  wx: saved.wx || JSON.parse(JSON.stringify(DEFAULT_WX)),
+  transit: saved.transit || { ...DEFAULT_TRANSIT },
+  meals: saved.meals || {
+    d1_dinner: "cag",
+    d2_bfast: "hotel", d2_balat: "tursucu", d2_lunch: "ismet", d2_snack: "street", d2_dinner: "cavit",
+    d3_bfast: "hotel", d3_kofte: "skip_kofte", d3_vefa: "boza", d3_lunch: "fast", d3_pera: "photo",
+  },
+  charPos: { x: 75, y: 58 },
+  animTimer: null,
+  osmMap: null,
+  osmReady: false,
+  osmMarker: null,
+  osmRoute: null,
+};
+
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      flatMode: state.flatMode,
+      trafficLevel: state.trafficLevel,
+      hotelId: state.hotelId,
+      visited: state.visited,
+      wx: state.wx,
+      transit: state.transit,
+      meals: state.meals,
+    }));
+  } catch (_) {}
+}
+
+function currentDay() { return DAYS[state.dayIdx]; }
+function currentStop() { return currentDay().stops[state.stopIdx]; }
+function getSelectedMeal(stop) {
+  if (!stop.mealGroup || !stop.mealOptions) return null;
+  return stop.mealOptions.find(o => o.id === state.meals[stop.mealGroup]) || stop.mealOptions[0];
+}
+
+let audioCtx = null;
+function playTone(mode) {
+  if (!state.audioOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (mode === "ferry") {
+      osc.type = "triangle"; osc.frequency.setValueAtTime(145, now);
+      gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.start(now); osc.stop(now + 0.46);
+    } else if (mode === "tram" || mode === "bus") {
+      osc.type = "sine"; osc.frequency.setValueAtTime(660, now); osc.frequency.setValueAtTime(880, now + 0.09);
+      gain.gain.setValueAtTime(0.06, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now); osc.stop(now + 0.26);
+    } else {
+      osc.type = "sine"; osc.frequency.setValueAtTime(420, now);
+      gain.gain.setValueAtTime(0.03, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.start(now); osc.stop(now + 0.13);
+    }
+  } catch (_) {}
+}
+
+function calculateBudgets() {
+  const hotel = HOTELS.find(h => h.id === state.hotelId) || HOTELS[0];
+  let mealTotal = 0;
+  const mealLines = [];
+  DAYS.forEach((d, di) => {
+    d.stops.forEach(s => {
+      const m = getSelectedMeal(s);
+      if (m && m.cost > 0) {
+        mealTotal += m.cost;
+        mealLines.push({ day: `${di + 1}. Gün`, name: m.name, cost: m.cost });
+      }
+    });
+  });
+  const fixedTC = DAYS.reduce((acc, d) => acc + d.stops.reduce((a, s) => a + s.costTC, 0), 0);
+  const fixedFor = DAYS.reduce((acc, d) => acc + d.stops.reduce((a, s) => a + s.costForeign, 0), 0);
+  const visitedCount = Object.values(state.visited).filter(Boolean).length;
+  const totalStops = DAYS.reduce((a, d) => a + d.stops.length, 0);
+  return {
+    hotel, mealTotal, mealLines,
+    noHotelTC: mealTotal + fixedTC,
+    noHotelFor: mealTotal + fixedFor,
+    withHotelTC: hotel.nightly + mealTotal + fixedTC,
+    withHotelFor: hotel.nightly + mealTotal + fixedFor,
+    visitedCount, totalStops
+  };
+}
+
+// =========================================================================
+// 4. SKY / TIME ATMOSPHERE + RENDERING
+// =========================================================================
+function updateSkyAtmosphere() {
+  const h = currentStop().hour || 12;
+  const wrap = document.getElementById("svgMapWrap");
+  const badge = document.getElementById("skyBadge");
+  wrap.classList.remove("sky-day", "sky-sunset", "sky-night");
+  if (h >= 19.0) {
+    wrap.classList.add("sky-night");
+    badge.textContent = "🌙 Işıklı Gece Modu";
+  } else if (h >= 17.5) {
+    wrap.classList.add("sky-sunset");
+    badge.textContent = "🌅 Altın Saat & Gün Batımı (18:28)";
+  } else {
+    wrap.classList.add("sky-day");
+    badge.textContent = "☀️ Gündüz Işığı";
+  }
+}
+
+
+function updateLangSwitchLink() {
+  const el = document.getElementById("langSwitchLink");
+  if (el) el.href = "tw.html?day=" + state.dayIdx + "&stop=" + state.stopIdx;
+}
+
+function renderAll() {
+  updateSkyAtmosphere();
+  renderDayTabs();
+  renderChips();
+  renderMetrics();
+  renderMap();
+  renderElevChart();
+  renderInspector();
+  renderWeatherAndTraffic();
+  renderHotelAndBudgetPanel();
+  updateBubblePosition();
+  syncOsmIfActive();
+  updateLangSwitchLink();
+}
+
+function renderDayTabs() {
+  document.getElementById("dayTabs").innerHTML = DAYS.map((d, i) => `
+    <button onclick="selectDay(${i})" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+      i === state.dayIdx
+        ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+        : "bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]"
+    }">${d.label}</button>
+  `).join("");
+}
+
+function renderChips() {
+  const stops = currentDay().stops;
+  document.getElementById("stopChips").innerHTML = stops.map((s, i) => {
+    const active = i === state.stopIdx;
+    const done = Boolean(state.visited[s.id]);
+    return `<button onclick="selectStop(${i})" class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+      active
+        ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+        : done
+          ? "bg-[var(--background)] border-[var(--success)] text-[var(--success)]"
+          : "bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+    }">${done ? "✅ " : ""}${s.code} ${s.title.split("(")[0].split("→")[0].trim().slice(0, 18)}</button>`;
+  }).join("");
+}
+
+function renderMetrics() {
+  const s = currentStop();
+  const b = calculateBudgets();
+  const wx = state.wx[state.dayIdx];
+  const cumWalk = currentDay().stops.slice(0, state.stopIdx + 1)
+    .reduce((acc, st) => acc + (state.flatMode ? st.flatWalkKm : st.walkKm), 0);
+
+  document.getElementById("metricTime").textContent = s.time;
+  document.getElementById("metricTransit").textContent = `${state.flatMode ? s.flatTransit : s.transit} · Yürüyüş: ${cumWalk.toFixed(1)} km`;
+  document.getElementById("metricWeather").textContent = `${wx.temp} · Yağış %${wx.rain} · Rüzgâr ${wx.wind} km/s`;
+  document.getElementById("metricBudget").textContent =
+    `TC ${b.noHotelTC.toLocaleString("tr-TR")} / Yab. ${b.noHotelFor.toLocaleString("tr-TR")} TL (+Otel ${b.hotel.nightly}) · ✅ ${b.visitedCount}/${b.totalStops}`;
+
+  document.getElementById("btnFlat").textContent = `🔋 Yokuşsuz: ${state.flatMode ? "Açık" : "Kapalı"}`;
+}
+
+function renderMap() {
+  const stops = currentDay().stops;
+  const routeG = document.getElementById("routeLayer");
+  const pinsG = document.getElementById("pinsLayer");
+
+  let routeHtml = "";
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i], b = stops[i + 1];
+    const isFerry = b.mode === "ferry";
+    const isActiveSeg = i === state.stopIdx - 1;
+    const cls = (i < state.stopIdx ? "route-done " : "route-bg ") + (isFerry ? "route-ferry " : "") + (isActiveSeg ? "route-draw " : "");
+    const mx = (a.x + b.x) / 2 + (isFerry ? -24 : 0);
+    const my = (a.y + b.y) / 2 + (isFerry ? 14 : 0);
+    routeHtml += `<path d="M ${a.x},${a.y} Q ${mx},${my} ${b.x},${b.y}" class="${cls}" />`;
+  }
+  routeG.innerHTML = routeHtml;
+
+  pinsG.innerHTML = stops.map((s, i) => {
+    const active = i === state.stopIdx;
+    const done = Boolean(state.visited[s.id]);
+    const passed = i < state.stopIdx;
+    const fill = active ? "var(--primary)" : (done || passed) ? "var(--success)" : "var(--card)";
+    const stroke = active ? "var(--card)" : "var(--primary)";
+    const txtColor = (active || done || passed) ? "var(--primary-foreground)" : "var(--foreground)";
+    return `
+      <g class="pin-ring" onclick="selectStop(${i})">
+        ${active ? `<circle cx="${s.x}" cy="${s.y}" r="14" fill="none" stroke="var(--primary)" stroke-width="2.5" class="active-pulse" />` : ""}
+        <circle cx="${s.x}" cy="${s.y}" r="${active ? 13 : 10}" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+        <text x="${s.x}" y="${s.y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="${txtColor}">${done ? "✓" : i + 1}</text>
+        ${s.mealGroup ? `<text x="${s.x + 12}" y="${s.y - 8}" font-size="12">🍽️</text>` : ""}
+      </g>`;
+  }).join("");
+
+  const svg = document.getElementById("istanbulMap");
+  if (state.zoomMode) {
+    const cur = currentStop();
+    const vx = Math.max(0, Math.min(440, cur.x - 220));
+    const vy = Math.max(0, Math.min(300, cur.y - 150));
+    svg.setAttribute("viewBox", `${vx} ${vy} 440 300`);
+  } else {
+    svg.setAttribute("viewBox", "0 0 880 600");
+  }
+
+  document.getElementById("characterGroup").setAttribute("transform", `translate(${state.charPos.x.toFixed(1)}, ${state.charPos.y.toFixed(1)})`);
+  const modeIcon = { walk: "🚶", tram: "🚋", bus: "🚌", ferry: "⛴️" }[currentStop().mode] || "🚶";
+  document.getElementById("charEmoji").textContent = modeIcon;
+}
+
+function renderElevChart() {
+  const stops = currentDay().stops;
+  const svg = document.getElementById("elevChart");
+  const W = 600, H = 68, pad = 22;
+  const maxE = Math.max(70, ...stops.map(s => s.elev));
+  const pts = stops.map((s, i) => {
+    const px = pad + (i / Math.max(1, stops.length - 1)) * (W - pad * 2);
+    const py = H - 18 - ((state.flatMode && s.elev > 30 ? Math.round(s.elev * 0.45) : s.elev) / maxE) * 38;
+    return { x: px, y: py, s, i };
+  });
+  const line = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const area = `${pts[0].x},${H - 16} ` + line + ` ${pts[pts.length - 1].x},${H - 16}`;
+  svg.innerHTML = `
+    <polygon points="${area}" fill="color-mix(in srgb, var(--primary) 16%, transparent)" />
+    <polyline points="${line}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" />
+    ${pts.map(p => `
+      <circle cx="${p.x}" cy="${p.y}" r="${p.i === state.stopIdx ? 5.5 : 3.5}" fill="${p.i === state.stopIdx ? "var(--primary)" : "var(--card)"}" stroke="var(--primary)" stroke-width="2" style="cursor:pointer" onclick="selectStop(${p.i})" />
+      <text x="${p.x}" y="${H - 3}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${p.s.code}</text>
+    `).join("")}
+  `;
+  const curE = currentStop().elev;
+  document.getElementById("slopeLabel").textContent = state.flatMode
+    ? `Rakım ${curE} m · Yokuşsuz kısayol aktif`
+    : `Rakım ${curE} m`;
+}
+
+function updateBubblePosition() {
+  const stop = currentStop();
+  const meal = getSelectedMeal(stop);
+  const text = meal ? meal.bubble : stop.bubble;
+
+  document.getElementById("bubbleBadge").textContent = `${stop.code} · Gezgin Anlatıyor`;
+  document.getElementById("bubbleTime").textContent = stop.time;
+  document.getElementById("bubbleText").textContent = `“${text}”`;
+  document.getElementById("mobBubbleBadge").textContent = `${stop.code} · Gezgin`;
+  document.getElementById("mobBubbleTime").textContent = stop.time;
+  document.getElementById("mobBubbleText").textContent = `“${text}”`;
+
+  const done = Boolean(state.visited[stop.id]);
+  document.getElementById("btnVisitMini").textContent = done ? "✅ Gezildi" : "☐ Gezdik";
+
+  const bubble = document.getElementById("speechBubble");
+  if (state.zoomMode) {
+    bubble.style.left = "14px";
+    bubble.style.top = "12px";
+  } else {
+    const leftPct = Math.min(60, Math.max(2, (state.charPos.x / 880) * 100 - 12));
+    const topPct = state.charPos.y < 235 ? Math.min(68, (state.charPos.y / 600) * 100 + 8) : Math.max(3, (state.charPos.y / 600) * 100 - 25);
+    bubble.style.left = `${leftPct}%`;
+    bubble.style.top = `${topPct}%`;
+  }
+}
+
+function renderInspector() {
+  const stop = currentStop();
+  const prevStopObj = state.stopIdx > 0 ? currentDay().stops[state.stopIdx - 1] : null;
+  const meal = getSelectedMeal(stop);
+
+  const img = document.getElementById("stopPhotoImg");
+  const fb = document.getElementById("photoFallback");
+  fb.classList.add("hidden");
+  img.style.display = "block";
+  img.src = stop.photoUrl;
+  img.alt = stop.title;
+
+  document.getElementById("stopCode").textContent = stop.code;
+  document.getElementById("stopTimeBadge").textContent = stop.time;
+  document.getElementById("stopTitle").textContent = stop.title;
+  document.getElementById("stopTitleTw").textContent = stop.titleTw;
+
+  const done = Boolean(state.visited[stop.id]);
+  const btnV = document.getElementById("btnVisited");
+  btnV.textContent = done ? "✅ Burayı Gezdik!" : "☐ Burayı Gezdik";
+  btnV.className = `absolute top-2 right-2 px-2.5 py-1 rounded-lg text-xs font-bold border shadow ${
+    done ? "bg-[var(--success)] text-[var(--primary-foreground)] border-[var(--success)]" : "bg-[var(--card)] border-[var(--border)]"
+  }`;
+
+  const alarmEl = document.getElementById("alarmBox");
+  const topAlarm = document.getElementById("redAlarmTop");
+  if (stop.alarm) {
+    alarmEl.textContent = `⏰ ${stop.alarm}`;
+    alarmEl.classList.remove("hidden");
+    topAlarm.classList.remove("hidden");
+  } else {
+    alarmEl.classList.add("hidden");
+    topAlarm.classList.add("hidden");
+  }
+
+  const tcCost = stop.costTC + (meal ? meal.cost : 0);
+  const forCost = stop.costForeign + (meal ? meal.cost : 0);
+  document.getElementById("stopCostBadge").textContent = tcCost === forCost ? `${tcCost} TL` : `TC ${tcCost} / Yab. ${forCost} TL`;
+  document.getElementById("stopCounter").textContent = `Durak ${state.stopIdx + 1} / ${currentDay().stops.length}`;
+
+  const pinUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.q)}@${stop.lat},${stop.lng}`;
+  document.getElementById("quickMapBtn").href = pinUrl;
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    const active = btn.dataset.tab === state.tab;
+    btn.className = `tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap transition ${
+      active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+    }`;
+  });
+
+  const body = document.getElementById("tabContent");
+  if (state.tab === "story") {
+    body.innerHTML = `
+      <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">Burası Neydi? Tarih &amp; Atmosfer</div>
+        <p>${stop.story}</p>
+      </div>
+      ${meal ? `<div class="p-2.5 rounded-lg border border-[var(--primary)] bg-[var(--background)] text-xs">
+        <span class="font-bold text-[var(--primary)]">🍽️ Seçili Tercihin:</span> <strong>${meal.name}</strong> (${meal.cost} TL) — ${meal.desc}
+      </div>` : ""}
+    `;
+  } else if (state.tab === "secrets") {
+    body.innerHTML = `
+      <div class="space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">Çok Az Kişinin Bildiği Gizli Dipnotlar</div>
+        ${stop.secrets.map((sec, i) => `
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] flex gap-2">
+            <span class="font-mono font-bold text-[var(--primary)]">0${i + 1}</span>
+            <p class="text-xs leading-relaxed">${sec}</p>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  } else if (state.tab === "guide") {
+    body.innerHTML = `
+      <div class="space-y-2">
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="font-bold text-xs text-[var(--primary)] mb-0.5">🧭 Nasıl Gezilir? Nereden Girilir?</div>
+          <p class="text-xs leading-relaxed">${stop.guide}</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="font-bold text-xs text-[var(--success)] mb-0.5">📸 Tam Buradan Çek! (Kadraj Rehberi)</div>
+          <p class="text-xs leading-relaxed">${stop.photoGuide}</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="font-bold text-xs text-[var(--warning)] mb-0.5">⏰ Ne Zaman Gidilmeli?</div>
+          <p class="text-xs leading-relaxed">${stop.when}</p>
+        </div>
+      </div>
+    `;
+  } else if (state.tab === "food") {
+    if (!stop.mealOptions) {
+      body.innerHTML = `
+        <div class="p-4 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-center space-y-2">
+          <div class="font-bold">Bu durak gezi &amp; fotoğraf noktasıdır</div>
+          <p class="text-xs text-[var(--muted-foreground)]">Tarihi (100+ yıl) ve gurme yemek seçimleri haritada 🍽️ işaretli duraklardadır:</p>
+          <div class="flex flex-wrap justify-center gap-1.5">
+            ${currentDay().stops.filter(x => x.mealGroup).map(x => {
+              const idx = currentDay().stops.findIndex(z => z.id === x.id);
+              return `<button onclick="selectStop(${idx}); setTab('food');" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">🍽️ ${x.title.split("(")[0].slice(0, 24)}</button>`;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    } else {
+      const selId = state.meals[stop.mealGroup];
+      body.innerHTML = `
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-[var(--primary)]">Tarihi &amp; Gurme Seçeneklerden Birini Seç:</div>
+          ${stop.mealOptions.map(opt => {
+            const active = opt.id === selId;
+            return `
+              <button onclick="chooseMeal('${stop.mealGroup}', '${opt.id}')" class="w-full text-left p-2.5 rounded-lg border transition ${
+                active ? "border-[var(--primary)] bg-[var(--background)] ring-1 ring-[var(--primary)]" : "border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--primary)]"
+              }">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <span class="font-bold text-xs">${active ? "✅ " : "○ "}${opt.name}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)]">${opt.tag}</span>
+                    <span class="font-mono font-bold text-xs text-[var(--primary)]">${opt.cost} TL</span>
+                  </div>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-1">${opt.desc}</p>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+  } else if (state.tab === "refs") {
+    const tMode = stop.mode === "ferry" || stop.mode === "tram" || stop.mode === "bus" ? "transit" : "walking";
+    const dirUrl = prevStopObj
+      ? `https://www.google.com/maps/dir/?api=1&origin=${prevStopObj.lat},${prevStopObj.lng}&destination=${stop.lat},${stop.lng}&travelmode=${tMode}`
+      : pinUrl;
+    body.innerHTML = `
+      <div class="space-y-2 text-xs">
+        <a href="${pinUrl}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-[var(--link)] font-bold">
+          <span>📍 Google Haritalar Konumu Aç (${stop.q})</span><span>↗</span>
+        </a>
+        ${prevStopObj ? `
+        <a href="${dirUrl}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-[var(--link)] font-bold">
+          <span>🧭 Önceki Duraktan Yol Tarifi (${prevStopObj.code} → ${stop.code} · ${tMode === "walking" ? "Yürüyüş" : "Toplu Taşıma"})</span><span>↗</span>
+        </a>` : ""}
+        <div class="font-semibold text-[var(--muted-foreground)] pt-1">Çoklu Kaynaklar (Ekşi Sözlük · Reddit · Vedat Milor · Tayvan Blogları · Resmî):</div>
+        ${stop.refs.map(r => `
+          <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)] hover:border-[var(--primary)] text-[var(--link)] font-medium">
+            <span>🔗 ${r.label}</span><span>↗</span>
+          </a>
+        `).join("")}
+      </div>
+    `;
+  }
+}
+
+function renderWeatherAndTraffic() {
+  const di = state.dayIdx;
+  const wx = state.wx[di];
+  document.getElementById("wxDayLabel").textContent = `${di + 1}. Gün`;
+  document.getElementById("wxTemp").value = wx.temp;
+  document.getElementById("wxRain").value = wx.rain;
+  document.getElementById("wxWind").value = wx.wind;
+  document.getElementById("wxNote").value = wx.note;
+
+  const isStorm = Number(wx.wind) >= 40 || Number(wx.rain) >= 60;
+  document.getElementById("wxAlert").textContent = isStorm
+    ? "⚠ FIRTINA / YAĞIŞ B PLANI AKTİF: Vapur iptali ihtimaline karşı Marmaray (4 dk) + Sirkeci Garı / Kapalıçarşı kapalı rotaları önceliklendirin!"
+    : "✅ Vapur & yürüyüş için uygun görünüyor; yine de deniz rüzgârı için bere/su geçirmez mont şart.";
+
+  document.getElementById("schHalic").value = state.transit.halic;
+  document.getElementById("schBogaz").value = state.transit.bogaz;
+  document.getElementById("schHarem").value = state.transit.harem;
+
+  const lv = Number(state.trafficLevel);
+  document.getElementById("trafficSlider").value = lv;
+  document.getElementById("trafficVal").textContent = `${lv} / 10`;
+  const istBus = Math.round(45 + lv * 3.5);
+  const bridgeTaxi = Math.round(22 + lv * 4.2);
+  const haremTaxi = Math.round(25 + lv * 4.5);
+  document.getElementById("trafficCompare").innerHTML = `
+    <div>• <strong>IST Havalimanı → Sirkeci:</strong> HVİST-11 ~${istBus} dk (Yandex ${lv}/10)</div>
+    <div>• <strong>Salacak → Asmalımescit (18:35):</strong> Vapur+F2 = <strong class="text-[var(--success)]">28 dk (0 Trafik)</strong> vs. Taksi = <strong class="text-[var(--error)]">${bridgeTaxi} dk</strong></div>
+    <div>• <strong>Sirkeci → Harem (19:15):</strong> İDO Vapur = <strong class="text-[var(--success)]">20 dk (0 Trafik)</strong> vs. Köprü Taksi = <strong class="text-[var(--error)]">${haremTaxi} dk</strong></div>
+  `;
+}
+
+function renderHotelAndBudgetPanel() {
+  const b = calculateBudgets();
+  document.getElementById("hotelList").innerHTML = HOTELS.map(h => {
+    const active = h.id === state.hotelId;
+    return `
+      <button onclick="chooseHotel('${h.id}')" class="text-left p-2 rounded-lg border transition ${
+        active ? "border-[var(--primary)] bg-[var(--background)] ring-1 ring-[var(--primary)]" : "border-[var(--card-border)] bg-[var(--background)]"
+      }">
+        <div class="flex justify-between gap-1 font-bold">
+          <span>${active ? "✅ " : ""}${h.name}</span>
+          <span class="text-[var(--primary)]">${h.nightly} TL</span>
+        </div>
+        <div class="text-[var(--muted-foreground)] mt-0.5">${h.sub}</div>
+      </button>
+    `;
+  }).join("");
+
+  document.getElementById("budgetBreakdown").innerHTML = `
+    <div class="flex justify-between"><span>🏨 Otel (${b.hotel.name} · 2 gece kişi payı):</span><strong>${b.hotel.nightly.toLocaleString("tr-TR")} TL</strong></div>
+    ${b.mealLines.map(m => `<div class="flex justify-between text-[var(--muted-foreground)]"><span>• ${m.day}: ${m.name}</span><span>${m.cost} TL</span></div>`).join("")}
+    <div class="flex justify-between text-[var(--muted-foreground)]"><span>• Şehir içi ulaşım + Havaist + Gemlik dönüş + müze (TC / Yabancı):</span><span>${(b.noHotelTC - b.mealTotal).toLocaleString("tr-TR")} / ${(b.noHotelFor - b.mealTotal).toLocaleString("tr-TR")} TL</span></div>
+    <div class="border-t border-[var(--card-border)] pt-1.5 mt-1.5 flex justify-between font-bold text-[var(--primary)]">
+      <span>TOPLAM KİŞİ BAŞI (Otel Dahil):</span>
+      <span>TC ${b.withHotelTC.toLocaleString("tr-TR")} TL · Yabancı ${b.withHotelFor.toLocaleString("tr-TR")} TL</span>
+    </div>
+  `;
+}
+
+// =========================================================================
+// 5. LIVE OPEN-METEO WEATHER FETCH + LEAFLET OSM LOADER
+// =========================================================================
+async function fetchLiveWeather() {
+  const st = document.getElementById("wxLiveStatus");
+  st.textContent = "⏳ Open-Meteo İstanbul verisi çekiliyor...";
+  try {
+    const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=41.0082&longitude=28.9784&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FIstanbul");
+    const data = await res.json();
+    for (let i = 0; i < 3; i++) {
+      state.wx[i].temp = `${Math.round(data.daily.temperature_2m_max[i])}°C / ${Math.round(data.daily.temperature_2m_min[i])}°C`;
+      state.wx[i].rain = Math.round(data.daily.precipitation_probability_max[i] || 0);
+      state.wx[i].wind = Math.round(data.daily.wind_speed_10m_max[i] || 0);
+      state.wx[i].note = `Canlı Open-Meteo verisi (${data.daily.time[i]})`;
+    }
+    st.textContent = "✅ Canlı İstanbul tahmini güncellendi! (İstediğiniz alanı elle de düzeltebilirsiniz.)";
+    persist();
+    renderMetrics();
+    renderWeatherAndTraffic();
+  } catch (_) {
+    st.textContent = "ℹ Bu önizlemede dış API kısıtlı; GitHub Pages'de canlı çeker. Şimdilik aşağıdan elle güncelleyebilirsiniz.";
+  }
+}
+
+function toggleMapMode() {
+  const svgWrap = document.getElementById("svgMapWrap");
+  const osmWrap = document.getElementById("osmMapWrap");
+  const btn = document.getElementById("btnMapMode");
+  if (state.mapMode === "svg") {
+    state.mapMode = "osm";
+    svgWrap.classList.add("hidden");
+    osmWrap.classList.remove("hidden");
+    btn.textContent = "🗺️ Harita: Gerçek Sokak (OSM)";
+    initLeafletIfNeeded();
+  } else {
+    state.mapMode = "svg";
+    osmWrap.classList.add("hidden");
+    svgWrap.classList.remove("hidden");
+    btn.textContent = "🗺️ Harita: SVG Kamera";
+  }
+}
+
+function initLeafletIfNeeded() {
+  if (state.osmReady || state.osmMap) { syncOsmIfActive(); return; }
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+  document.head.appendChild(css);
+  const sc = document.createElement("script");
+  sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  sc.onload = () => {
+    try {
+      state.osmMap = L.map("osmCanvas").setView([currentStop().lat, currentStop().lng], 14);
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        attribution: "&copy; OpenStreetMap &copy; CARTO"
+      }).addTo(state.osmMap);
+      state.osmReady = true;
+      syncOsmIfActive();
+    } catch (_) {
+      document.getElementById("osmFallback").classList.remove("hidden");
+    }
+  };
+  sc.onerror = () => { document.getElementById("osmFallback").classList.remove("hidden"); };
+  document.head.appendChild(sc);
+}
+
+function syncOsmIfActive() {
+  if (state.mapMode !== "osm" || !state.osmReady || !state.osmMap) return;
+  const stops = currentDay().stops;
+  const cur = currentStop();
+  if (state.osmRoute) state.osmMap.removeLayer(state.osmRoute);
+  if (state.osmMarker) state.osmMap.removeLayer(state.osmMarker);
+  state.osmRoute = L.polyline(stops.map(s => [s.lat, s.lng]), { color: "#b45309", weight: 4 }).addTo(state.osmMap);
+  state.osmMarker = L.marker([cur.lat, cur.lng]).addTo(state.osmMap).bindPopup(`<b>${cur.code} ${cur.title}</b>`).openPopup();
+  state.osmMap.flyTo([cur.lat, cur.lng], 15, { duration: 0.7 });
+}
+
+// =========================================================================
+// 6. INTERACTION HANDLERS
+// =========================================================================
+function animateCharacterTo(targetX, targetY) {
+  const startX = state.charPos.x, startY = state.charPos.y;
+  const dur = Math.round(620 / state.speed);
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    state.charPos.x = startX + (targetX - startX) * ease;
+    state.charPos.y = startY + (targetY - startY) * ease;
+    document.getElementById("characterGroup").setAttribute("transform", `translate(${state.charPos.x.toFixed(1)}, ${state.charPos.y.toFixed(1)})`);
+    updateBubblePosition();
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function selectDay(idx) {
+  stopPlayback();
+  state.dayIdx = idx;
+  state.stopIdx = 0;
+  state.charPos = { x: currentStop().x, y: currentStop().y };
+  renderAll();
+}
+
+function selectStop(idx) {
+  state.stopIdx = idx;
+  const s = currentStop();
+  playTone(s.mode);
+  updateSkyAtmosphere();
+  renderChips();
+  renderMetrics();
+  renderMap();
+  renderElevChart();
+  renderInspector();
+  syncOsmIfActive();
+  animateCharacterTo(s.x, s.y);
+  updateLangSwitchLink();
+}
+
+function prevStop() {
+  stopPlayback();
+  if (state.stopIdx > 0) selectStop(state.stopIdx - 1);
+  else if (state.dayIdx > 0) {
+    state.dayIdx -= 1;
+    state.stopIdx = currentDay().stops.length - 1;
+    state.charPos = { x: currentStop().x, y: currentStop().y };
+    renderAll();
+  }
+}
+
+function nextStop() { stopPlayback(); advanceOneStep(false); }
+
+function advanceOneStep(fromAuto) {
+  const stops = currentDay().stops;
+  if (state.stopIdx < stops.length - 1) selectStop(state.stopIdx + 1);
+  else if (state.dayIdx < DAYS.length - 1) {
+    state.dayIdx += 1;
+    state.stopIdx = 0;
+    state.charPos = { x: currentStop().x, y: currentStop().y };
+    renderAll();
+  } else if (fromAuto) stopPlayback();
+}
+
+function togglePlay() {
+  if (state.playing) { stopPlayback(); return; }
+  state.playing = true;
+  document.getElementById("btnPlay").textContent = "⏸ Duraklat";
+  scheduleNextTick();
+}
+
+function scheduleNextTick() {
+  if (!state.playing) return;
+  clearTimeout(state.animTimer);
+  state.animTimer = setTimeout(() => {
+    if (!state.playing) return;
+    if (state.dayIdx === DAYS.length - 1 && state.stopIdx === currentDay().stops.length - 1) { stopPlayback(); return; }
+    advanceOneStep(true);
+    scheduleNextTick();
+  }, Math.round(3300 / state.speed));
+}
+
+function stopPlayback() {
+  state.playing = false;
+  clearTimeout(state.animTimer);
+  document.getElementById("btnPlay").textContent = "▶ Oynat";
+}
+
+function toggleSpeed() {
+  state.speed = state.speed === 1 ? 2 : 1;
+  document.getElementById("btnSpeed").textContent = `${state.speed}x`;
+  if (state.playing) scheduleNextTick();
+}
+
+function toggleAudio() {
+  state.audioOn = !state.audioOn;
+  document.getElementById("btnAudio").textContent = state.audioOn ? "🔊 Ses Açık" : "🔇 Ses";
+  if (state.audioOn) playTone("tram");
+}
+
+function toggleFlatMode() {
+  state.flatMode = !state.flatMode;
+  persist();
+  renderMetrics();
+  renderElevChart();
+}
+
+function toggleZoom() {
+  state.zoomMode = !state.zoomMode;
+  document.getElementById("btnZoom").textContent = state.zoomMode ? "🌍 Tüm İstanbul" : "🔍 Durağa Yaklaş";
+  renderMap();
+  updateBubblePosition();
+}
+
+function toggleSafety() {
+  state.showSafety = !state.showSafety;
+  document.getElementById("safetyLayer").classList.toggle("hidden", !state.showSafety);
+  document.getElementById("safetyLegend").classList.toggle("hidden", !state.showSafety);
+}
+
+function togglePanel(id) { document.getElementById(id).classList.toggle("hidden"); }
+function setTab(t) { state.tab = t; renderInspector(); }
+
+function toggleVisited() {
+  const id = currentStop().id;
+  state.visited[id] = !state.visited[id];
+  persist();
+  renderChips();
+  renderMetrics();
+  renderMap();
+  renderInspector();
+  updateBubblePosition();
+}
+
+function chooseMeal(group, optId) {
+  state.meals[group] = optId;
+  persist();
+  renderMetrics();
+  renderInspector();
+  renderHotelAndBudgetPanel();
+  updateBubblePosition();
+}
+
+function chooseHotel(id) {
+  state.hotelId = id;
+  persist();
+  renderMetrics();
+  renderHotelAndBudgetPanel();
+}
+
+function saveWx() {
+  const di = state.dayIdx;
+  state.wx[di] = {
+    temp: document.getElementById("wxTemp").value,
+    rain: Number(document.getElementById("wxRain").value || 0),
+    wind: Number(document.getElementById("wxWind").value || 0),
+    note: document.getElementById("wxNote").value,
+  };
+  persist();
+  renderMetrics();
+  renderWeatherAndTraffic();
+}
+
+function saveTransit() {
+  state.transit = {
+    halic: document.getElementById("schHalic").value,
+    bogaz: document.getElementById("schBogaz").value,
+    harem: document.getElementById("schHarem").value,
+  };
+  persist();
+}
+
+function updateTraffic(val) {
+  state.trafficLevel = Number(val);
+  persist();
+  renderWeatherAndTraffic();
+}
+
+function openTwCard() {
+  const c = currentStop().twCard;
+  document.getElementById("twModalBadge").textContent = c.badge;
+  document.getElementById("twModalTitle").textContent = c.title;
+  document.getElementById("twModalBody").textContent = c.body;
+  document.getElementById("twModalSource").textContent = `📚 ${c.source}`;
+  document.getElementById("twModal").classList.remove("hidden");
+}
+function closeTwCard() { document.getElementById("twModal").classList.add("hidden"); }
+
+function downloadSelfHtml() {
+  const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "index.html";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Init (preserve day & stop when switching TR <-> TW)
+(function initFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const d = parseInt(params.get("day"), 10);
+  const s = parseInt(params.get("stop"), 10);
+  const dayIdx = (!isNaN(d) && d >= 0 && d < DAYS.length) ? d : 0;
+  state.dayIdx = dayIdx;
+  const maxS = DAYS[dayIdx].stops.length - 1;
+  state.stopIdx = (!isNaN(s) && s >= 0 && s <= maxS) ? s : 0;
+  state.charPos = { x: currentStop().x, y: currentStop().y };
+  renderAll();
+})();
+</script>
+</body>
+</html>
