@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>伊斯坦堡 3 天互動故事地圖 · 🇹🇼 台灣繁中版</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8f6f2;
+      --foreground: #1e293b;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --border: #cbd5e1;
+      --primary: #b45309;
+      --primary-foreground: #ffffff;
+      --muted-foreground: #64748b;
+      --success: #15803d;
+      --error: #dc2626;
+      --warning: #d97706;
+      --link: #0369a1;
+      --accent: #f59e0b;
+    }
+    body { font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+    .sky-day { --sky-water: color-mix(in srgb, var(--primary) 13%, var(--background)); --sky-land: color-mix(in srgb, var(--card) 93%, var(--background)); --lamp: 0; }
+    .sky-sunset { --sky-water: color-mix(in srgb, #e07a3f 24%, var(--background)); --sky-land: color-mix(in srgb, #7c3aed 10%, var(--card)); --lamp: 0.45; }
+    .sky-night { --sky-water: color-mix(in srgb, #0f172a 78%, var(--primary)); --sky-land: color-mix(in srgb, #1e293b 55%, var(--card)); --lamp: 1; }
+    .map-water { fill: var(--sky-water); transition: fill 0.6s ease; }
+    .map-land { fill: var(--sky-land); stroke: var(--border); stroke-width: 1.5; transition: fill 0.6s ease; }
+    .map-park { fill: color-mix(in srgb, var(--success) 16%, var(--card)); stroke: color-mix(in srgb, var(--success) 42%, transparent); stroke-width: 1; }
+    .route-bg { fill: none; stroke: var(--border); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
+    .route-done { fill: none; stroke: var(--primary); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+    .route-ferry { stroke-dasharray: 7 5; }
+    .route-draw { stroke-dasharray: 420; stroke-dashoffset: 420; animation: drawPath 0.9s ease forwards; }
+    @keyframes drawPath { to { stroke-dashoffset: 0; } }
+    .safety-safe { fill: none; stroke: var(--success); stroke-width: 7; stroke-linecap: round; opacity: 0.48; }
+    .safety-avoid { fill: color-mix(in srgb, var(--error) 18%, transparent); stroke: var(--error); stroke-width: 1.8; stroke-dasharray: 4 3; }
+    .pin-ring { transition: transform 0.2s ease; cursor: pointer; }
+    .pin-ring:hover { transform: scale(1.12); }
+    @keyframes pulseRing { 0% { r: 13; opacity: 0.8; } 100% { r: 24; opacity: 0; } }
+    .active-pulse { animation: pulseRing 1.6s ease-out infinite; }
+    .bubble-shadow { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.22)); }
+    .lamp-glow { opacity: var(--lamp); transition: opacity 0.6s ease; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 space-y-3">
+
+    <!-- 頂部標題與控制列 -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">2月1日–3日</span>
+            <span id="skyBadge" class="text-xs font-bold px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]">☀️ 白天光線</span>
+            <h1 class="text-base sm:text-lg font-bold">伊斯坦堡互動故事地圖 · 🇹🇼 繁體中文版</h1>
+          </div>
+          <p id="headerSubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">GitHub Pages 專版 · 角色即時移動、天色隨日落變換，百年老店選餐與在地秘辛一鍵查看。</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] overflow-hidden font-bold" title="切換語言 / Dil Değiştir">
+            <a id="langSwitchLink" href="index.html" class="px-2.5 py-1.5 text-[var(--foreground)] hover:bg-[var(--card)] transition">🇹🇷 TR</a>
+            <span class="px-2.5 py-1.5 bg-[var(--primary)] text-[var(--primary-foreground)]">🇹🇼 繁中</span>
+          </div>
+          <button id="btnAudio" onclick="toggleAudio()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🔇 音效</button>
+          <button id="btnFlat" onclick="toggleFlatMode()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🔋 省力平路：關</button>
+          <button id="btnSafety" onclick="toggleSafety()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🛡️ 夜間安全圖層</button>
+          <button onclick="togglePanel('weatherPanel')" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🌤️ 天氣 &amp; 🚦 路況</button>
+          <button onclick="togglePanel('choicesPanel')" class="px-2.5 py-1.5 rounded-lg border border-[var(--primary)] bg-[var(--background)] text-[var(--primary)] font-semibold">🏨 飯店 &amp; 預算</button>
+          <button onclick="downloadSelfHtml()" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">⬇️ 下載 tw.html</button>
+        </div>
+      </div>
+
+      <!-- 天數切換 + 播放控制 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+        <div class="flex flex-wrap gap-1.5" id="dayTabs"></div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <button id="btnMapMode" onclick="toggleMapMode()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🗺️ 地圖：SVG 故事模式</button>
+          <button id="btnZoom" onclick="toggleZoom()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">🔍 放大目前景點</button>
+          <button onclick="prevStop()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">⏮ 上一站</button>
+          <button id="btnPlay" onclick="togglePlay()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold min-w-[92px]">▶ 自動播放</button>
+          <button onclick="nextStop()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">下一站 ⏭</button>
+          <button id="btnSpeed" onclick="toggleSpeed()" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono">1x</button>
+        </div>
+      </div>
+
+      <!-- 即時資訊儀表板 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+        <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="text-[var(--muted-foreground)]">🕒 當地時間與節奏</div>
+          <div id="metricTime" class="font-bold mt-0.5 truncate">—</div>
+        </div>
+        <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="text-[var(--muted-foreground)]">🚶 交通方式與步數（支援省力平路）</div>
+          <div id="metricTransit" class="font-bold mt-0.5 truncate">—</div>
+        </div>
+        <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="text-[var(--muted-foreground)]">🌤️ 當日天氣與渡輪狀態</div>
+          <div id="metricWeather" class="font-bold mt-0.5 truncate">—</div>
+        </div>
+        <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="text-[var(--muted-foreground)]">💰 3 天即時預算 · ✅ 打卡進度</div>
+          <div id="metricBudget" class="font-bold text-[var(--primary)] mt-0.5 truncate">—</div>
+        </div>
+      </div>
+
+      <!-- 站點快速導覽列 -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="stopChips"></div>
+    </header>
+
+    <!-- 折疊面板：天氣 + 渡輪時刻 + Yandex 路況 -->
+    <section id="weatherPanel" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+        <div>
+          <h3 class="text-sm font-bold">🌤️ 即時氣象、⛴️ 渡輪時刻表 &amp; 🚦 Yandex 塞車模擬器</h3>
+          <p class="text-[var(--muted-foreground)]">出發前可即時抓取伊斯坦堡氣象預報，或手動修改並自動儲存在瀏覽器中。</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="fetchLiveWeather()" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">🔄 抓取即時天氣</button>
+          <a href="https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?il=Istanbul" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded border border-[var(--border)] text-[var(--link)] font-semibold">土耳其氣象局 ↗</a>
+          <button onclick="togglePanel('weatherPanel')" class="px-2 py-1 rounded border border-[var(--border)]">關閉 ✕</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <!-- 天氣編輯 -->
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2">
+          <div class="font-bold text-[var(--primary)]">📅 <span id="wxDayLabel">第 1 天</span> 天氣預報（可手動編輯）</div>
+          <div id="wxLiveStatus" class="text-[var(--muted-foreground)]">目前顯示 2 月平均氣候參考值。</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <label class="block">氣溫 (°C)<input id="wxTemp" type="text" onchange="saveWx()" class="mt-0.5 w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)]" /></label>
+            <label class="block">降雨機率 (%)<input id="wxRain" type="number" min="0" max="100" onchange="saveWx()" class="mt-0.5 w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)]" /></label>
+            <label class="block">風速 (km/h)<input id="wxWind" type="number" min="0" max="90" onchange="saveWx()" class="mt-0.5 w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)]" /></label>
+          </div>
+          <label class="block">穿搭與天氣備註<input id="wxNote" type="text" onchange="saveWx()" class="mt-0.5 w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)]" /></label>
+          <div id="wxAlert" class="p-2 rounded border border-[var(--card-border)] bg-[var(--card)] font-medium"></div>
+        </div>
+
+        <!-- 渡輪與交通時刻 -->
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2">
+          <div class="font-bold text-[var(--primary)]">⛴️ 渡輪與大眾運輸時刻（可自訂）</div>
+          <div class="space-y-1.5">
+            <label class="flex items-center justify-between gap-2">金角灣渡輪（卡拉柯伊發船）<input id="schHalic" type="text" onchange="saveTransit()" class="w-28 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+            <label class="flex items-center justify-between gap-2">博斯普魯斯短程遊船（艾米諾努）<input id="schBogaz" type="text" onchange="saveTransit()" class="w-28 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+            <label class="flex items-center justify-between gap-2">Sirkeci–Harem 汽車渡輪 (İDO)<input id="schHarem" type="text" onchange="saveTransit()" class="w-28 px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] font-mono" /></label>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <a href="https://sehirhatlari.istanbul/tr/seferler" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-semibold">市營渡輪官網 ↗</a>
+            <a href="https://www.ido.com.tr/tr/sefer-saatleri" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-semibold">İDO 即時船班 ↗</a>
+            <a href="https://www.metro.istanbul/SeferDurumlari" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-semibold">地鐵/電車 ↗</a>
+            <a href="https://www.marmaray.gov.tr/" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-semibold">海底捷運 ↗</a>
+          </div>
+        </div>
+
+        <!-- Yandex 路況 -->
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[var(--primary)]">🚦 Yandex 塞車指數與交通比較</span>
+            <a href="https://yandex.com.tr/harita/11508/istanbul/probki" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-semibold">即時路況 ↗</a>
+          </div>
+          <label class="block">模擬塞車指數：<strong id="trafficVal" class="text-[var(--primary)]">7 / 10</strong>
+            <input id="trafficSlider" type="range" min="1" max="10" value="7" oninput="updateTraffic(this.value)" class="w-full accent-[var(--primary)] mt-1" />
+          </label>
+          <div id="trafficCompare" class="space-y-1 p-2 rounded bg-[var(--card)] border border-[var(--card-border)]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主要雙欄工作區 -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+
+      <!-- 左欄：混合地圖 (SVG 故事地圖 + Leaflet 實景街道) + 坡度曲線 -->
+      <section class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 sm:p-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
+          <span class="font-semibold">🗺️ 伊斯坦堡即時路線地圖 <span class="text-[var(--muted-foreground)] font-normal">（點擊景點編號或角色查看詳情）</span></span>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
+            <span id="redAlarmTop" class="hidden font-bold text-[var(--error)]">⏰ 關鍵時間提醒！</span>
+            <span id="safetyLegend" class="hidden"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[var(--success)] mr-1"></span>夜間安全動線 · <span class="inline-block w-2.5 h-2.5 rounded-full bg-[var(--error)] mr-1"></span>21:30 後避開</span>
+          </div>
+        </div>
+
+        <!-- SVG 故事地圖 -->
+        <div id="svgMapWrap" class="w-full overflow-hidden rounded-lg border border-[var(--card-border)] bg-[var(--background)] relative sky-day">
+          <svg id="istanbulMap" viewBox="0 0 880 600" class="w-full h-auto block select-none transition-all duration-500">
+            <rect x="0" y="0" width="880" height="600" class="map-water" />
+
+            <!-- 陸地輪廓 -->
+            <path d="M 0,130 L 140,168 L 220,205 L 315,265 L 390,295 L 448,308 L 495,355 L 520,418 L 498,480 L 420,520 L 240,545 L 0,565 Z" class="map-land" />
+            <path d="M 435,335 L 490,362 L 505,412 L 452,418 L 430,380 Z" class="map-park" />
+            <path d="M 0,0 L 665,0 L 690,50 L 670,120 L 620,175 L 555,235 L 485,278 L 420,275 L 350,248 L 250,192 L 150,145 L 45,105 L 0,95 Z" class="map-land" />
+            <path d="M 730,0 L 880,0 L 880,600 L 665,600 L 635,545 L 650,475 L 628,405 L 628,332 L 665,280 L 692,205 L 708,110 L 725,45 Z" class="map-land" />
+            <ellipse cx="755" cy="222" rx="30" ry="18" class="map-park" />
+
+            <!-- 主要橋樑與幹道 -->
+            <line x1="382" y1="296" x2="438" y2="274" stroke="var(--foreground)" stroke-width="6" opacity="0.55" />
+            <line x1="382" y1="296" x2="438" y2="274" stroke="var(--accent)" stroke-width="2" />
+            <line x1="278" y1="242" x2="312" y2="206" stroke="var(--muted-foreground)" stroke-width="4" opacity="0.45" />
+            <line x1="628" y1="158" x2="700" y2="178" stroke="var(--muted-foreground)" stroke-width="3" stroke-dasharray="3 2" opacity="0.65" />
+            <line x1="684" y1="36" x2="725" y2="42" stroke="var(--muted-foreground)" stroke-width="3" stroke-dasharray="3 2" opacity="0.65" />
+            <path d="M 416,345 L 396,394 L 438,422" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="2 2" />
+            <path d="M 432,248 L 424,194 L 414,162" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="2 2" />
+            <circle cx="604" cy="330" r="8" class="map-land" />
+
+            <!-- 夜晚 / 日落燈光光暈 -->
+            <g class="lamp-glow">
+              <circle cx="430" cy="228" r="22" fill="#f59e0b" opacity="0.28" />
+              <circle cx="604" cy="330" r="20" fill="#fb923c" opacity="0.32" />
+              <circle cx="458" cy="462" r="26" fill="#f59e0b" opacity="0.22" />
+              <circle cx="424" cy="194" r="20" fill="#f59e0b" opacity="0.24" />
+            </g>
+
+            <!-- 區域標註 -->
+            <text x="115" y="465" font-size="13" font-weight="700" fill="var(--muted-foreground)" opacity="0.78">歷史半島老城區 (Fatih)</text>
+            <text x="195" y="108" font-size="13" font-weight="700" fill="var(--muted-foreground)" opacity="0.78">貝伊奧盧 · 加拉達區</text>
+            <text x="742" y="340" font-size="13" font-weight="700" fill="var(--muted-foreground)" opacity="0.78">亞洲岸</text>
+            <text x="735" y="357" font-size="12" font-weight="700" fill="var(--muted-foreground)" opacity="0.72">(Anadolu)</text>
+            <text x="235" y="218" font-size="12" font-weight="600" fill="var(--primary)" opacity="0.85" transform="rotate(24 235 218)">金角灣 (Haliç)</text>
+            <text x="588" y="270" font-size="12" font-weight="600" fill="var(--primary)" opacity="0.85" transform="rotate(-55 588 270)">博斯普魯斯海峽</text>
+
+            <!-- 夜間安全圖層 -->
+            <g id="safetyLayer" class="hidden">
+              <polyline points="420,335 390,320 442,272 520,250" class="safety-safe" />
+              <polyline points="442,272 418,225 426,185 435,148" class="safety-safe" />
+              <ellipse cx="355" cy="242" rx="34" ry="20" class="safety-avoid" />
+              <text x="305" y="232" font-size="12" font-weight="700" fill="var(--error)">⚠ 五金暗巷區</text>
+              <ellipse cx="305" cy="348" rx="38" ry="22" class="safety-avoid" />
+              <text x="242" y="362" font-size="12" font-weight="700" fill="var(--error)">⚠ 20:00後市集內</text>
+              <path d="M 480,335 Q 530,420 470,505" fill="none" stroke="var(--error)" stroke-width="5" stroke-dasharray="5 4" opacity="0.85" />
+              <text x="488" y="455" font-size="12" font-weight="700" fill="var(--error)">⚠ 海岸快速道路</text>
+              <ellipse cx="365" cy="170" rx="32" ry="20" class="safety-avoid" />
+              <text x="285" y="160" font-size="12" font-weight="700" fill="var(--error)">⚠ 塔拉巴什暗巷</text>
+            </g>
+
+            <g id="routeLayer"></g>
+            <g id="pinsLayer"></g>
+
+            <g id="characterGroup" style="cursor:pointer" onclick="setTab('story')">
+              <circle cx="0" cy="10" r="10" fill="rgba(0,0,0,0.25)" />
+              <circle cx="0" cy="0" r="14" fill="var(--primary)" stroke="var(--card)" stroke-width="2.5" />
+              <text id="charEmoji" x="0" y="5" text-anchor="middle" font-size="15">🚶</text>
+            </g>
+          </svg>
+
+          <!-- 地圖對話氣泡 -->
+          <div id="speechBubble" class="bubble-shadow hidden sm:block absolute max-w-[295px] bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl px-3 py-2 text-xs transition-all duration-150">
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+              <span id="bubbleBadge" class="font-bold text-[var(--primary)]">旅人導覽中</span>
+              <span id="bubbleTime" class="font-mono text-[var(--muted-foreground)]"></span>
+            </div>
+            <p id="bubbleText" class="text-[var(--foreground)] leading-snug font-medium"></p>
+            <div class="mt-1.5 pt-1 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
+              <button onclick="openTwCard()" class="font-bold text-[var(--primary)] hover:underline">🌟 放大閱讀 10 秒秘辛卡 ↗</button>
+              <button onclick="toggleVisited()" id="btnVisitMini" class="font-semibold text-[var(--muted-foreground)] hover:text-[var(--success)]">☐ 打卡</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 實景街道地圖 (Leaflet OSM) -->
+        <div id="osmMapWrap" class="hidden w-full h-[380px] rounded-lg border border-[var(--card-border)] bg-[var(--background)] relative overflow-hidden">
+          <div id="osmCanvas" class="w-full h-full"></div>
+          <div id="osmFallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-xs space-y-2 bg-[var(--background)]">
+            <div class="font-bold text-sm">🗺️ 真實街道地圖（Leaflet + OpenStreetMap）</div>
+            <p class="text-[var(--muted-foreground)] max-w-md">目前環境暫時無法載入外部圖資；下載檔案並在瀏覽器或 GitHub Pages 開啟後，真實伊斯坦堡街道與路線會自動顯示。</p>
+            <button onclick="toggleMapMode()" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">切回 SVG 故事地圖</button>
+          </div>
+        </div>
+
+        <!-- 手機版對話氣泡 -->
+        <div class="sm:hidden bg-[var(--background)] border border-[var(--primary)] rounded-lg p-2.5 text-xs space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="mobBubbleBadge" class="font-bold text-[var(--primary)]">旅人導覽</span>
+            <span id="mobBubbleTime" class="font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <p id="mobBubbleText" class="text-[var(--foreground)] leading-snug"></p>
+          <button onclick="openTwCard()" class="w-full py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">🌟 開啟大字版 10 秒秘辛故事卡</button>
+        </div>
+
+        <!-- 坡度與海拔曲線圖 -->
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-[var(--foreground)]">⛰️ 坡度與海拔變化 <span class="text-[var(--muted-foreground)] font-normal">（走累了請點上方「🔋 省力平路」改搭電車/纜車）</span></span>
+            <span id="slopeLabel" class="font-mono text-[var(--primary)] font-semibold">—</span>
+          </div>
+          <svg id="elevChart" viewBox="0 0 600 68" class="w-full h-[58px] block"></svg>
+        </div>
+      </section>
+
+      <!-- 右欄：實景照片 + 打卡 + 提醒 + 5 分頁導覽 -->
+      <aside class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+        <!-- 照片與打卡 -->
+        <div class="relative rounded-lg overflow-hidden border border-[var(--card-border)] bg-[var(--background)]">
+          <img id="stopPhotoImg" src="" alt="" class="w-full h-36 sm:h-40 object-cover block" onerror="this.style.display='none'; document.getElementById('photoFallback').classList.remove('hidden');" />
+          <div id="photoFallback" class="hidden h-28 flex items-center justify-center text-xs text-[var(--muted-foreground)] px-3 text-center">📷 Wikimedia Commons 實景照片（連網後自動載入）</div>
+          <div class="absolute top-2 left-2 flex flex-wrap gap-1.5">
+            <span id="stopCode" class="px-2 py-0.5 rounded font-mono text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">1.1</span>
+            <span id="stopTimeBadge" class="px-2 py-0.5 rounded text-xs font-bold bg-[var(--card)] border border-[var(--border)]">18:15</span>
+          </div>
+          <button id="btnVisited" onclick="toggleVisited()" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg text-xs font-bold bg-[var(--card)] border border-[var(--border)] shadow">☐ 標記已造訪</button>
+        </div>
+
+        <!-- 景點標題與大字卡按鈕 -->
+        <div class="space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <h2 id="stopTitle" class="text-base sm:text-lg font-bold leading-snug">—</h2>
+            <span id="stopCostBadge" class="shrink-0 text-xs font-bold px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)]">0 TL</span>
+          </div>
+          <p id="stopTitleTr" class="text-xs font-semibold text-[var(--muted-foreground)]">—</p>
+
+          <!-- 紅色關鍵時間警告 -->
+          <div id="alarmBox" class="hidden p-2 rounded-lg border border-[var(--error)] bg-[var(--background)] text-xs font-bold text-[var(--error)]"></div>
+
+          <button onclick="openTwCard()" class="w-full py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 hover:opacity-95 transition">
+            <span>🌟 點我看 10 秒必知冷知識（大字故事卡）</span>
+          </button>
+        </div>
+
+        <!-- 5 個分頁 -->
+        <div class="flex items-center gap-1 overflow-x-auto pb-1 border-b border-[var(--card-border)] text-xs">
+          <button data-tab="story" onclick="setTab('story')" class="tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">📖 景點故事</button>
+          <button data-tab="secrets" onclick="setTab('secrets')" class="tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">🕵️ 隱藏秘辛</button>
+          <button data-tab="guide" onclick="setTab('guide')" class="tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">🧭 攻略 · 📸 拍照</button>
+          <button data-tab="food" onclick="setTab('food')" class="tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">👨‍🍳 選餐 &amp; 美食</button>
+          <button data-tab="refs" onclick="setTab('refs')" class="tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap">🔗 導航 &amp; 參考</button>
+        </div>
+
+        <!-- 分頁內容 -->
+        <div id="tabContent" class="text-xs sm:text-sm space-y-2.5 leading-relaxed min-h-[235px]"></div>
+
+        <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between text-xs">
+          <span id="stopCounter" class="text-[var(--muted-foreground)] font-mono">第 1 / 6 站</span>
+          <a id="quickMapBtn" href="#" target="_blank" rel="noopener noreferrer" class="text-[var(--link)] hover:underline font-bold">📍 用 Google 地圖開啟 ↗</a>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 折疊面板：飯店與預算明細 -->
+    <section id="choicesPanel" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
+        <div>
+          <h3 class="text-sm font-bold">🏨 飯店選擇 &amp; 🍽️ 美食即時預算試算</h3>
+          <p class="text-[var(--muted-foreground)]">所有選項皆自動保存在本機瀏覽器中（每人費用以土耳其里拉 TL 估算）。</p>
+        </div>
+        <button onclick="togglePanel('choicesPanel')" class="px-2.5 py-1 rounded border border-[var(--border)]">關閉 ✕</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <div class="font-bold">🏨 西爾凱吉 / 居爾哈內區飯店（2 晚雙人房 · 每人分攤）</div>
+          <div id="hotelList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="font-bold">🧾 即時花費明細（每人）</div>
+          <div id="budgetBreakdown" class="space-y-1 p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 大字版 10 秒秘辛故事卡彈窗 -->
+  <div id="twModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 sm:p-6" onclick="if(event.target===this) closeTwCard()">
+    <div class="bg-[var(--card)] border-2 border-[var(--primary)] rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+        <span id="twModalBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">🌟 台灣旅遊網罕見秘辛</span>
+        <button onclick="closeTwCard()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs font-bold">關閉 ✕</button>
+      </div>
+      <h3 id="twModalTitle" class="text-lg sm:text-xl font-bold text-[var(--foreground)] leading-snug">—</h3>
+      <p id="twModalBody" class="text-base sm:text-lg text-[var(--foreground)] leading-relaxed whitespace-pre-line"></p>
+      <div id="twModalSource" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs text-[var(--muted-foreground)]"></div>
+      <button onclick="closeTwCard()" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm">看完了！繼續前進 👉</button>
+    </div>
+  </div>
+
+<script>
+// =========================================================================
+// 1. 飯店選項與預設天氣／時刻表
+// =========================================================================
+const HOTELS = [
+  { id: "ipek", name: "Hotel İpek Palas (4★)", sub: "1926 歷史建築 · 頂樓露台 · 離 Sirkeci 車站 2 分鐘", nightly: 3330 },
+  { id: "marmara", name: "Marmara Deluxe (4★)", sub: "含免費自助早餐 · 離 T1 電車 3 分鐘", nightly: 3600 },
+  { id: "safa", name: "Safa Hotel Old City (3★)", sub: "4.7/5 高分 · CP 值最高的乾淨選擇", nightly: 3150 },
+  { id: "nowy", name: "Nowy Efendi Hotel", sub: "聖索菲亞與海峽景觀露台 · 精品設計感", nightly: 4500 },
+  { id: "kybele", name: "Kybele Hotel", sub: "彩色馬賽克吊燈老宅 · 海景露台", nightly: 4150 },
+  { id: "mansion", name: "Sirkeci Mansion", sub: "奧斯曼貴族宅邸 · 附泳池與土耳其浴", nightly: 6840 },
+];
+
+const DEFAULT_WX = [
+  { temp: "6°C / 夜間 2°C", rain: 35, wind: 26, note: "東北強風 · 橋上風大，務必戴毛帽與防風防水外套" },
+  { temp: "7°C / 傍晚 3°C", rain: 25, wind: 22, note: "多雲時晴 · 非常適合 18:28 在少女塔對岸看日落" },
+  { temp: "6°C / 夜間 2°C", rain: 40, wind: 28, note: "微冷冬季氣候 · 若降雨，14:40 遊船可坐室內暖氣艙" }
+];
+
+const DEFAULT_TRANSIT = {
+  halic: "每小時 :45",
+  bogaz: "14:40 開船",
+  harem: "06:00–21:00"
+};
+
+const wm = (file) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=720`;
+
+// =========================================================================
+// 2. 完整 3 天行程互動資料（台灣繁體中文版）
+// =========================================================================
+const DAYS = [
+  {
+    id: 0,
+    label: "第 1 天 · 2/1 (一)",
+    stops: [
+      {
+        id: "d1-ist", code: "1.1", x: 75, y: 58, lat: 41.2753, lng: 28.7519, elev: 85,
+        time: "18:15 – 19:30", hour: 19.0,
+        transit: "TK0125 落地 + Havaist HVİST-11 機場巴士", flatTransit: "HVİST-11 直達巴士（行李放車底）",
+        walkKm: 0, flatWalkKm: 0, mode: "bus", q: "Istanbul Airport",
+        photoUrl: wm("İstanbul Havalimanı Airport 2019 16.jpg"),
+        title: "伊斯坦堡機場 (IST) → 西爾凱吉 (HVİST-11 巴士)",
+        titleTr: "İstanbul Havalimanı (IST) → Sirkeci (HVİST-11)",
+        alarm: "剛結束 12 小時長途飛行，今晚吃頓熱騰騰的晚餐就早點回飯店休息！",
+        bubble: "12 小時直飛終於落地！領完行李直接搭 HVİST-11 機場巴士進老城 Sirkeci，免轉車最省力！",
+        story: "台北（TPE）10:15 起飛的 TK0125 直飛班機，飛行約 12 至 12.5 小時後於 18:15–18:45 降落伊斯坦堡機場（IST）。搭乘 Havaist HVİST-11（蘇丹艾哈邁德線）直達老城區：IST → Minyatürk → Hasköy → Şişhane → Sirkeci（Kadıköy 碼頭站），車程約 65–75 分鐘。若人數 3 人以上且很累，也可直接搭計程車約 45–60 分鐘（約 1,800–2,200 TL）。",
+        secrets: [
+          "19:30 後進城車潮會逐漸紓解，但飯店所在的 Hocapaşa 巷弄晚間管制車輛，搭計程車最後 50–100 公尺仍需步行。",
+          "如果飯店訂在卡拉柯伊（Karaköy），到 Sirkeci 後轉搭 T1 路面電車 1 站（3 分鐘）即可抵達。"
+        ],
+        twCard: {
+          badge: "💡 貼心抵達提醒 · 台灣直飛抵達夜",
+          title: "12 小時長途飛行後，直達巴士最輕鬆！",
+          body: "搭直飛班機 12 小時抵達伊斯坦堡後，這台 HVİST-11 機場巴士可以放大型托運行李，車程約 70 分鐘直接送我們到老城西爾凱吉（Sirkeci），不用在寒風中搬行李轉車！今晚吃點熱的就早點休息。",
+          source: "實測參考：背包客棧伊斯坦堡機場巴士攻略 + Havaist 官方路線"
+        },
+        guide: "出關後下樓至機場巴士月台（-2 樓），找 HVİST-11（Sultanahmet 方向）上車。在 Sirkeci（Kadıköy İskele）站下車後，平路步行約 450 公尺即達飯店區。",
+        photoGuide: "航廈出境大廳巨大的鬱金香造型屋頂，以及巴士經過跨海橋梁時的金角灣夜景。",
+        when: "約 19:30 搭上巴士 · 約 20:45 抵達西爾凱吉飯店辦理入住。",
+        costTC: 450, costForeign: 450,
+        refs: [
+          { label: "Havaist 官方路線與時刻表", url: "https://www.hava.ist/" },
+          { label: "背包客棧：伊斯坦堡機場交通討論", url: "https://www.google.com/search?q=site:backpackers.com.tw+%E4%BC%8A%E6%96%AF%E5%9D%A6%E5%A0%A1+Havaist" },
+          { label: "Reddit r/istanbul: IST Airport Transport", url: "https://www.reddit.com/r/istanbul/search/?q=IST+airport+havaist+sirkeci" }
+        ]
+      },
+      {
+        id: "d1-sirkeci", code: "1.2", x: 416, y: 345, lat: 41.0145, lng: 28.9768, elev: 6,
+        time: "20:45 – 21:20", hour: 20.8,
+        transit: "平路步行 450 公尺", flatTransit: "平路步行 450 公尺",
+        walkKm: 0.45, flatWalkKm: 0.45, mode: "walk", q: "Sirkeci Train Station Istanbul",
+        photoUrl: wm("Istanbul Sirkeci Garı.jpg"),
+        title: "西爾凱吉飯店入住 & 1890 東方快車終點站",
+        titleTr: "Sirkeci Otel Yerleşme & Sirkeci Garı (1890)",
+        alarm: "晚上 21:15 後請走在燈光明亮的 T1 電車大道與 Ankara–Hocapaşa 主街！",
+        bubble: "放好行李了！飯店旁邊這座 1890 年蓋的紅白火車站，就是《東方快車謀殺案》的真實終點站！",
+        story: "1890 年由德國建築師 August Jasmund 設計的西爾凱吉車站（Sirkeci Garı），是當年從巴黎出發的傳奇豪華列車「東方快車（Orient Express）」終點站。推理小說女王阿嘉莎・克莉絲蒂就是在搭這班列車抵達伊斯坦堡後，寫出了《東方快車謀殺案》。",
+        secrets: [
+          "車站內部的彩色玻璃候車大廳免費對外開放，冬天若突然下雨，是躲雨拍照的好地方。",
+          "2 月夜間加上博斯普魯斯海風，體感溫度僅約 0–2°C，出門前務必換上防滑鞋並戴毛帽。"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網較少深入介紹 · 百年鐵道傳奇",
+          title: "1890 年《東方快車謀殺案》的真正終點站！",
+          body: "我們飯店旁邊這座紅白條紋火車站，就是當年從巴黎開往君士坦丁堡的豪華列車「東方快車（Orient Express）」終點站！19 世紀歐洲皇室、間諜和偵探小說女王阿嘉莎・克莉絲蒂，當年就是踏出這座車站的彩色玻璃大廳，第一次看見伊斯坦堡。",
+          source: "參考：Sirkeci Railway Station 歷史檔案 & GetYourGuide 台灣專欄"
+        },
+        guide: "辦理 Check-in 並穿上保暖衣物。夜間外出切勿鑽進 Tahtakale／Mahmutpaşa 批發市場暗巷或靠海的快速道路（Kennedy Cad.）。",
+        photoGuide: "車站外觀的馬蹄形彩繪拱門，以及門口駛過的紅白 T1 路面電車。",
+        when: "約 20:45–21:15 放行李；想吃柴火烤羊肉串的話要準時出門。",
+        costTC: 0, costForeign: 0,
+        refs: [
+          { label: "Sirkeci 火車站介紹 (Wikipedia)", url: "https://en.wikipedia.org/wiki/Sirkeci_railway_station" },
+          { label: "Google 地圖實景評論", url: "https://www.google.com/maps/search/?api=1&query=Sirkeci+Train+Station+Istanbul" }
+        ]
+      },
+      {
+        id: "d1-dinner", code: "1.3", x: 402, y: 362, lat: 41.0128, lng: 28.9746, elev: 9,
+        time: "21:20 – 22:10", hour: 21.5,
+        transit: "飯店步行 2–5 分鐘（或去卡拉柯伊 1 公里）", flatTransit: "飯店平路步行 2–5 分鐘",
+        walkKm: 0.35, flatWalkKm: 0.35, mode: "walk", q: "Hocapasa Street Sirkeci Istanbul",
+        photoUrl: wm("20250104 Cağ kebabı.jpg"),
+        title: "首晚晚餐 · 百年名店與宵夜選餐",
+        titleTr: "Hocapaşa Sokağı · İlk Akşam Yemeği Seçimi",
+        alarm: "關鍵時間：Şehzade 柴火烤羊肉 22:30 打烊（21:45 肉串可能賣完）！Kral Kokoreç 21:00 就關門不要白跑！",
+        bubble: "來到 550 年歷史的美食巷 Hocapaşa！今晚要吃橫躺柴火烤羊肉、1893 百年肉丸，還是 24 小時暖胃熱湯？",
+        story: "Hocapaşa 美食巷是征服者蘇丹穆罕默德二世導師的 550 年老街區，巷內的石造圓頂建築是 1475 年的 Hocapaşa 古老澡堂。這條巷子周邊聚集了 1893 年創立的 Filibe 百年肉丸（土耳其知名美食家 Vedat Milor 推薦），以及伊斯坦堡人氣最高的柴火烤羊肉串名店 Şehzade。",
+        secrets: [
+          "若 Şehzade 肉串剛好賣完，隔壁的 Kebapçı Özcan Usta（開到 00:00）、Bitlisli（23:00）以及 150 公尺外的 Kebapçı Müslüm（03:30）都還開著。",
+          "美食家筆記：1893 年開業的 Filibe Köftecisi 是全城第二老的肉丸店，但打烊較早；21:15 後最穩的選擇是 Şehzade、Özcan Usta 或 24H 的卡拉柯伊湯品店。"
+        ],
+        twCard: {
+          badge: "🍢 首晚宵夜美食指南（免走遠路）",
+          title: "Erzurum 冰天雪地傳來的「橫躺柴火烤羊肉串」",
+          body: "一般土耳其烤肉（Döner）是垂直旋轉，但這種叫 Cağ Kebap 的烤羊肉是「橫著」在柴火上烤！師傅會直接用小鐵籤片下來配洋蔥和溫熱優格飲料（Ayran）。這條巷子自 1475 年就是奧斯曼學者的老街，就在飯店旁走路 3 分鐘！",
+          source: "美食考據：Ekşi Sözlük · Vedat Milor 推薦清單 · 台北旅人食記"
+        },
+        guide: "點選「👨‍🍳 選餐 & 美食」分頁選擇今晚想吃的餐廳，總預算與角色對話會即時更新。",
+        photoGuide: "柴火爐上滋滋作響的橫躺烤羊肉串，或在卡拉柯伊冒著熱氣的宵夜濃湯。",
+        when: "21:15–22:00 之間（趁柴火烤肉還沒賣完！）。",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d1_dinner",
+        mealOptions: [
+          { id: "cag", tag: "🔥 主方案 · 飯店旁", name: "Şehzade Cağ Kebap（橫躺柴火烤羊肉）", desc: "步行 2–5 分鐘 · 柴火烤羊肉串 + 鹹優格飲 + 核桃絲捲甜點（22:30 打烊；備案 Özcan Usta 至 00:00）", cost: 800, bubble: "在 Şehzade 吃了柴火烤羊肉串配核桃甜點，剛下飛機吃這個超療癒！" },
+          { id: "filibe", tag: "🏆 美食家推薦 · 🏛️ 1893", name: "Filibe Köftecisi（1893 百年肉丸）/ Özcan Usta", desc: "133 年歷史的經典烤肉丸老店（若已打烊則改吃開到午夜的 Özcan Usta）", cost: 450, bubble: "朝聖了西爾凱吉 1893 年的百年肉丸老店，完美的伊斯坦堡第一餐！" },
+          { id: "balik", tag: "🐟 清爽海味 · 岸邊", name: "卡拉柯伊炭烤鯖魚捲（Lion / Marmara）", desc: "走過大橋 12 分鐘或搭 T1 電車 3 分鐘 · 營業至 00:00，淋石榴醬的香料鯖魚捲", cost: 325, bubble: "走過加拉達大橋去吃開到半夜的石榴醬烤鯖魚捲，清爽又順口！" },
+          { id: "corba", tag: "🍲 24H 暖胃 · 平價", name: "卡拉柯伊 24 小時湯品專賣店 + 分享魚捲", desc: "Mumhane Cad. No:35 · 20 種熱呼呼土耳其濃湯 + 隔壁買一份烤魚捲分食", cost: 350, bubble: "在 24 小時湯店喝了熱騰騰的扁豆湯配烤魚捲，整個身體都暖起來了！" },
+          { id: "kokorec", tag: "🌙 深夜街頭小吃", name: "加拉達烤羊腸麵包（Kokoreç）& 淡菜", desc: "Yüksek Kaldırım 入口處 · 香料炭烤羊腸三明治配醃辣椒", cost: 325, bubble: "晚上直接衝加拉達街頭吃道地烤羊腸麵包配淡菜，超有在地感！" }
+        ],
+        refs: [
+          { label: "Şehzade Cağ Kebap 評價與地圖", url: "https://www.google.com/maps/search/?api=1&query=Sehzade+Cag+Kebap+Istanbul" },
+          { label: "Filibe Köftecisi (1893) 地圖", url: "https://www.google.com/maps/search/?api=1&query=Filibe+Koftecisi+Sirkeci" },
+          { label: "卡拉柯伊 24H 湯店地圖", url: "https://www.google.com/maps/search/?api=1&query=Karakoy+Corba+Evi+Mumhane" }
+        ]
+      },
+      {
+        id: "d1-bridge", code: "1.4", x: 410, y: 286, lat: 41.0199, lng: 28.9732, elev: 4,
+        time: "22:05 – 22:15", hour: 22.1,
+        transit: "過橋平路 500 公尺（或 T1 電車 3 分鐘）", flatTransit: "搭 T1 路面電車 3 分鐘（免吹寒風）",
+        walkKm: 0.95, flatWalkKm: 0.15, mode: "walk", q: "Galata Bridge Istanbul",
+        photoUrl: wm("Fishermen on Galata Bridge.JPG"),
+        title: "加拉達大橋（上層東側人行道 · 夜間安全走廊）",
+        titleTr: "Galata Köprüsü (Üst Kaldırım)",
+        alarm: "安全提醒：過橋到卡拉柯伊後「切勿左轉」進黑暗的五金區！請一律右轉（往 Galataport）或直走！",
+        bubble: "走在面向海峽的上層人行道！雖然是冬天晚上，橋上還是站滿了夜釣的伊斯坦堡人。",
+        story: "土耳其詩人 Orhan Veli 著名詩作《加拉達大橋》的靈感發源地。歷史上大橋南端（艾米諾努）代表奧斯曼帝國的東方老城，北端（卡拉柯伊／加拉達）則是歐洲熱那亞人與銀行家的歐風租界。",
+        secrets: [
+          "深夜橋下餐廳陸續打烊後，請走上層（靠電車軌道與釣客這側）人行道，燈火通明且安全許多。",
+          "如果第一晚已經很累，吃完晚餐可以直接回飯店睡覺，把加拉達夜景留到第 2 或第 3 天。"
+        ],
+        twCard: {
+          badge: "🌃 夜間安全走法 & 詩人橋",
+          title: "連接「鄂圖曼東方」與「歐洲租界」的百年大橋",
+          body: "走上這座橋的「上層右側人行道」最重要！左邊過橋後是夜晚漆黑的五金工業區不能走；右轉則是 24 小時保全巡邏的 Galataport 港區。橋上冬天深夜仍有釣客，風很大但燈火很美！",
+          source: "伊斯坦堡夜間安全指南 · Orhan Veli 詩作地標"
+        },
+        guide: "不要走地下道，直接走電車站旁有紅綠燈與照明的平面斑馬線過馬路。",
+        photoGuide: "從成排釣客剪影之間，往回拍夜間點燈的新清真寺與蘇萊曼尼耶清真寺天際線。",
+        when: "22:00–22:15（視體力彈性決定是否散步）。",
+        costTC: 0, costForeign: 0,
+        refs: [
+          { label: "加拉達大橋介紹 (Wikipedia)", url: "https://zh.wikipedia.org/wiki/%E5%8A%A0%E6%8B%89%E5%A4%AA%E5%A4%A7%E6%A1%A5" }
+        ]
+      },
+      {
+        id: "d1-kamondo", code: "1.5", x: 432, y: 248, lat: 41.0238, lng: 28.9739, elev: 38,
+        time: "22:15 – 22:25", hour: 22.3,
+        transit: "上坡 550 公尺 & 卡蒙多階梯", flatTransit: "🔋 省力模式：搭卡拉柯伊 F2 百年地下纜車（90 秒，末班 22:45）",
+        walkKm: 0.55, flatWalkKm: 0.15, mode: "walk", q: "Camondo Stairs Istanbul",
+        photoUrl: wm("İstanbul - Kamondo Merdivenleri - Mart 2013.JPG"),
+        title: "銀行街 & 1870 卡蒙多曲線階梯",
+        titleTr: "Bankalar Cad. & Kamondo Merdivenleri (1870)",
+        alarm: "F2 地下纜車末班車為 22:45！若下大雨，卡蒙多石階會濕滑，請小心慢走。",
+        bubble: "猶太銀行家為了怕孫子滑倒蓋了這座 S 型防跌階梯！對面竟然是 1316 年留下的熱那亞總督府！",
+        story: "位於 19 世紀奧斯曼帝國「華爾街」（銀行街）的新藝術風格曲線階梯，由猶太裔大銀行家 Abraham Salomon Kamondo 興建，方便孫子前往上方的奧地利中學上課。",
+        secrets: [
+          "階梯正對面的石造建築 Bereket Han（Palazzo del Comune，1316 年），是加拉達曾為義大利熱那亞獨立城邦時的總督宮，已有 710 年歷史！",
+          "開啟「🔋 省力平路」模式的話，可直接搭 F2 地下纜車到山頂，再一路下坡散步看加拉達石塔。"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 銀行街百年故事",
+          title: "猶太金融大亨為了疼孫子，蓋了這座「S 型防跌階梯」",
+          body: "1870 年代這裡是鄂圖曼帝國的華爾街！大銀行家 Kamondo 怕孫子上學走斜坡跌倒，特別設計了這座優雅的弧形雙向階梯——就算失足滑倒也不會滾到山腳。更驚人的是它對面的石頭建築（Bereket Han）竟是 1316 年義大利熱那亞人的總督府，已經 710 歲了！",
+          source: "實測核對：台灣部落格多僅拍照打卡，少見提及對面 1316 年熱那亞總督府"
+        },
+        guide: "體力夠就慢慢沿曲線階梯往上走；想省力就直接從卡拉柯伊搭 F2 纜車上山。",
+        photoGuide: "站在階梯最頂端平台往下俯拍，能拍出流暢的 S 型幾何線條與銀行街景深。",
+        when: "22:15–22:25（注意 F2 纜車 22:45 收班）。",
+        costTC: 0, costForeign: 0,
+        refs: [
+          { label: "卡蒙多階梯 (Wikipedia)", url: "https://en.wikipedia.org/wiki/Camondo_Stairs" },
+          { label: "1316 熱那亞總督府 (Bereket Han)", url: "https://en.wikipedia.org/wiki/Palazzo_del_Comune_(Istanbul)" }
+        ]
+      },
+      {
+        id: "d1-galata", code: "1.6", x: 430, y: 228, lat: 41.0256, lng: 28.9742, elev: 62,
+        time: "22:25 – 23:05", hour: 22.6,
+        transit: "下坡回卡拉柯伊 + T1 電車（末班約 00:00）", flatTransit: "沿 Galip Dede 下坡 + T1 電車 3 分鐘",
+        walkKm: 1.0, flatWalkKm: 0.45, mode: "tram", q: "Galata Tower Istanbul",
+        photoUrl: wm("Istanbul Galata Tower IMG 7475 1800.jpg"),
+        title: "加拉達石塔夜景廣場 (1348) & 搭電車回飯店",
+        titleTr: "Galata Kulesi Gece Meydanı & Sirkeci Dönüş",
+        alarm: "石塔登頂冬季 22:00 關閉！請勿走進通往 Kasımpaşa 的偏僻暗巷；T1 電車末班約 00:00。",
+        bubble: "1632 年真的有人裝上大翅膀從這座塔頂飛越海峽降落亞洲！拍完夜景搭 T1 三分鐘回飯店睡覺！",
+        story: "1348 年由熱那亞人建造的石造瞭望塔。歷史記載 1632 年，奧斯曼學者 Hezarfen Ahmed Çelebi 在手臂綁上自製巨翼，趁著西南強風從塔頂一躍而下，成功滑翔飛越博斯普魯斯海峽降落在對岸亞洲區的于斯屈達爾。",
+        secrets: [
+          "安全提醒：請走在 Büyük Hendek 與 Galip Dede 主街上，不要理會路邊主動搭訕帶去酒吧的陌生人。",
+          "今晚全程步行約 3.0 公里；搭配 T1 電車與 F2 纜車則只需走約 1.2 公里。"
+        ],
+        twCard: {
+          badge: "🦅 伊斯坦堡版達文西 · 1632 飛越歐亞海峽",
+          title: "17 世紀竟然真的有人裝上翅膀，從這座塔飛過海峽去亞洲！",
+          body: "這座 1348 年蓋的圓石塔雖然晚上 22:00 關門不能登頂，但夜間點燈超浪漫！歷史記載 1632 年有位鄂圖曼科學家 Hezarfen，自己製作了老鷹般的巨大翅膀，趁著強風從塔頂一躍而下，滑翔飛越整個博斯普魯斯海峽降落在對岸亞洲區！",
+          source: "歷史典故：Evliya Çelebi《旅行記》· 台灣旅人夜拍熱點"
+        },
+        guide: "從 Serdar-ı Ekrem 街口拍完夜間點燈的加拉達石塔後，順著下坡回卡拉柯伊搭 T1 電車回 Sirkeci。",
+        photoGuide: "站在 Serdar-ı Ekrem 街口，用兩側歷史老宅當前景框住發光的圓石塔。",
+        when: "22:25–22:45 · 約 23:05 回到飯店休息。",
+        costTC: 45, costForeign: 45,
+        refs: [
+          { label: "加拉達石塔 (Wikipedia)", url: "https://zh.wikipedia.org/wiki/%E5%8A%A0%E6%8B%89%E5%A4%AA%E7%9F%B3%E5%A1%94" },
+          { label: "Reddit r/istanbul: Galata Night Safety", url: "https://www.reddit.com/r/istanbul/search/?q=galata+night+safe" }
+        ]
+      }
+    ]
+  },
+  {
+    id: 1,
+    label: "第 2 天 · 2/2 (二)",
+    stops: [
+      {
+        id: "d2-bfast", code: "2.1", x: 446, y: 282, lat: 41.0226, lng: 28.9756, elev: 5,
+        time: "08:15 – 09:35", hour: 9.0,
+        transit: "飯店早餐或步行 1 公里至卡拉柯伊（12 分鐘）", flatTransit: "飯店早餐或搭 T1 電車 1 站（3 分鐘）",
+        walkKm: 1.0, flatWalkKm: 0.25, mode: "walk", q: "Tarihi Karakoy Borekcisi Istanbul",
+        photoUrl: wm("Galataport night.jpg"),
+        title: "週二早餐（飯店免費自助餐 vs. 卡拉柯伊百年千層餅）",
+        titleTr: "Sabah Kahvaltısı (Otel vs. Tarihi Karaköy Börekçisi)",
+        alarm: "金角灣渡輪固定在每小時 :45（09:45）準時開船！請 09:40 前抵達碼頭。",
+        bubble: "今天完全不用搬行李，節奏超舒服！早餐要吃飯店免費自助餐，還是去吃 1890 年代的水煮千層餅老店？",
+        story: "今天的行程從歐洲岸金角灣出發，中午橫渡至亞洲岸庫茲袞朱克吃海鮮、逛卡德柯伊魚市場、看少女塔日落，晚上再搭渡輪與百年地下纜車回貝伊奧盧吃晚餐，全程零塞車。卡拉柯伊碼頭旁有百年水煮千層餅老店，也有 1843 年起家的果仁蜜餅名店 Karaköy Güllüoğlu。",
+        secrets: [
+          "中午會在海上餐廳 İsmet Baba 吃魚，下午還有卡德柯伊市場的淡菜和脆餅，早餐建議吃七分飽就好。",
+          "附近美食備註：米其林必比登推薦的 Karaköy Lokantası 也在卡拉柯伊區。"
+        ],
+        twCard: {
+          badge: "🥐 今日路線節奏：完全無行李、超 Chill 的一日！",
+          title: "早上逛金角灣古董街，下午去亞洲岸吃海鮮看夕陽",
+          body: "昨天搭長途飛機辛苦了！今天特意排最輕鬆的「文化＋街區＋美食」路線，不用在飯店退房搬行李。等一下 09:45 要搭渡輪進金角灣，提醒自己早餐別吃太飽，因為下午有海邊老餐廳和卡德柯伊市場小吃！",
+          source: "行程設計邏輯 + Karaköy Güllüoğlu / Börekçisi 介紹"
+        },
+        guide: "在「👨‍🍳 選餐 & 美食」分頁選好早餐後，09:40 前走到卡拉柯伊（Karaköy）金角灣渡輪碼頭刷卡進站。",
+        photoGuide: "早晨順光下，從加拉達大橋望向老城區清真寺與早起的釣客。",
+        when: "08:15–09:35 · 準時搭上 09:45 金角灣渡輪。",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d2_bfast",
+        mealOptions: [
+          { id: "hotel", tag: "🏨 省錢省時 · 0 TL", name: "飯店內含自助早餐", desc: "房價已含（0 TL）· 吃完散步過橋 12 分鐘或搭 T1 電車去卡拉柯伊碼頭", cost: 0, bubble: "在飯店吃完免費早餐，準備去搭 09:45 的金角灣渡輪囉！" },
+          { id: "borek", tag: "🏛️ 1890 年代 · 在地經典", name: "Tarihi Karaköy Börekçisi（水煮千層餅 + 熱紅茶）", desc: "現烤酥脆絞肉／起司千層餅（Su Böreği）配鬱金香杯紅茶（約 150–250 TL）· 就在碼頭旁", cost: 200, bubble: "在百年老店吃了現烤水煮千層餅配熱紅茶，走兩步就到渡輪碼頭！" },
+          { id: "gullu", tag: "🏆 甜點傳奇 · 🏛️ 1843", name: "Karaköy Güllüoğlu（開心果蜜餅 + 紅茶）", desc: "伊斯坦堡第一家果仁蜜餅名店（約 250–350 TL）· 離碼頭 4 分鐘", cost: 300, bubble: "一早就去百年名店吃開心果 Baklava 配熱紅茶，幸福感爆棚！" }
+        ],
+        refs: [
+          { label: "Karaköy Börekçisi 地圖", url: "https://www.google.com/maps/search/?api=1&query=Tarihi+Karakoy+Borekcisi+Istanbul" },
+          { label: "Karaköy Güllüoğlu 官網", url: "https://www.karakoygulluoglu.com/" }
+        ]
+      },
+      {
+        id: "d2-balat", code: "2.2", x: 158, y: 168, lat: 41.0315, lng: 28.9493, elev: 44,
+        time: "09:45 – 12:15", hour: 10.8,
+        transit: "金角灣渡輪（:45 開船，約 20 分鐘）[備案：T5 電車]", flatTransit: "金角灣渡輪 + 沿 Vodina 平路逛街（不爬陡坡）",
+        walkKm: 2.2, flatWalkKm: 1.1, mode: "ferry", q: "Sveti Stefan Bulgarian Church Balat Istanbul",
+        photoUrl: wm("Bulgarian St. Stephen Church in Istanbul 2019.jpg"),
+        title: "金角灣渡輪 → 鑄鐵教堂、牧首教堂、巴拉特彩屋與古董街",
+        titleTr: "Haliç Vapuru → Demir Kilise, Patrikhane & Balat",
+        alarm: "古董小店約 10:30–11:00 陸續開門，白天逛很安全！12:20 記得回碼頭搭船去亞洲岸。",
+        bubble: "全球僅存的全鑄鐵預製教堂！旁邊牧首教堂還有鎖死 205 年沒開過的黑門，超有故事！",
+        story: "搭金角灣渡輪直達法納爾／巴拉特（Fener/Balat）。1898 年的聖斯德望鑄鐵教堂因岸邊土質鬆軟，直接從維也納鑄造 500 噸鐵件運來組裝。1601 年起進駐於此的君士坦丁堡普世牧首座堂，地位相當於東正教的梵蒂岡。沿著 Vodina 大街走，還能逛到復古古董店、1890 年老酒館與 1938 年百年醃菜汁老店。",
+        secrets: [
+          "鎖死 205 年的 Kinakapı 中門：走進牧首教堂中庭左上方有扇緊閉黑門——1821 年希臘獨立戰爭時牧首在此遇害，此門自此鎖死至今 205 年未再開啟。",
+          "血腥教堂（Kanlı Kilise）：紅色希臘中學旁的粉紅色小教堂，是 1453 年後全城唯一沒被改建成清真寺、持續運作至今的拜占庭教堂！",
+          "1938 年開業的 Asrî Turşucu 是土耳其經典老電影《快樂的日子》實景拍攝地，專門賣酸爽開胃的醃菜汁。"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛（背包客棧／痞客邦幾乎沒人提過！）",
+          title: "全球唯一「組裝式鑄鐵教堂」＆ 鎖死 205 年的牧首黑門",
+          body: "為什麼這座白色教堂摸起來冰冰的？因為岸邊泥土太軟蓋石頭教堂會下沉，1898 年直接請維也納工廠鑄造 500 噸「鐵塊」坐船運來這裡像樂高一樣用螺絲拼起來！\n\n走進旁邊的東正教牧首教堂（地位就像東正教的梵蒂岡），注意看中門那扇「緊閉的黑門」——1821 年希臘獨立戰爭時牧首被吊死在門口，從那天起這扇門鎖死至今整整 205 年沒再開過！附近還有 1453 年征服後全城唯一沒被改成清真寺的拜占庭小教堂（Kanlı Kilise）。",
+          source: "實測驗證：痞客邦／背包客棧多只寫巴拉特彩色屋拍照，幾乎未提牧首 Kinakapı 與 Kanlı Kilise 歷史"
+        },
+        guide: "最順路走法：1) 鑄鐵教堂（免費）→ 2) 東正教牧首座堂（免費）→ 3) 往上走看紅色希臘中學與粉紅小教堂 → 4) Kiremit 彩色木屋街與彩色階梯 → Vodina 古董街與百年醃菜汁老店。",
+        photoGuide: "Kiremit 街（整排免費可拍的粉彩凸窗老屋，不需要去低消網美咖啡廳！）與半山腰仰拍紅色城堡式學校。",
+        when: "10:05–12:15（上午順光，彩色屋拍起來最亮麗）。",
+        costTC: 50, costForeign: 50,
+        mealGroup: "d2_balat",
+        mealOptions: [
+          { id: "tursucu", tag: "🥒 1938 · 百年醃菜汁", name: "Asrî Turşucu 百年醃菜汁 + 巷弄咖啡（主方案）", desc: "留胃給中午的海上鮮魚！喝一杯道地酸爽醃菜汁（約 70 TL）配特色咖啡（約 180 TL）", cost: 250, bubble: "在 1938 年老店喝了道地醃菜汁，逛完巴拉特古董街準備搭船去亞洲岸！" },
+          { id: "forno", tag: "🔥 柴窯烤餅午餐", name: "Forno Balat 柴窯烤餅 + 1923 百年石爐麵包", desc: "若中午不想吃海鮮，可直接在這裡吃現烤土耳其披薩 Pide（約 400 TL）", cost: 400, bubble: "在 Vodina 街吃了 Forno Balat 的柴窯烤餅和百年石爐餅乾！" },
+          { id: "agora", tag: "🏛️ 1890 · 傳奇老酒館", name: "Agora Meyhanesi (1890) / Smelt & Co.", desc: "走訪 136 年歷史的巴拉特傳奇酒館街角（約 600 TL）", cost: 600, bubble: "打卡了 1890 年開業的傳奇老酒館 Agora Meyhanesi！" }
+        ],
+        refs: [
+          { label: "市營渡輪：金角灣航線時刻", url: "https://sehirhatlari.istanbul/tr/seferler/ic-hatlar/istanbul-ici-hatlar/uskudarhalic-hatti-37" },
+          { label: "台灣部落格參考：巴拉特彩色屋", url: "https://www.google.com/search?q=site:pixnet.net+%E5%B7%B4%E6%8B%89%E7%89%B9+Balat" }
+        ]
+      },
+      {
+        id: "d2-kuzguncuk", code: "2.3", x: 696, y: 228, lat: 41.0345, lng: 29.0298, elev: 12,
+        time: "12:20 – 15:15", hour: 13.5,
+        transit: "巴拉特 → 于斯屈達爾渡輪（35 分鐘）+ 公車 5 分鐘", flatTransit: "渡輪 + 公車 5 分鐘（海岸平路）",
+        walkKm: 1.5, flatWalkKm: 0.7, mode: "ferry", q: "Ismet Baba Kuzguncuk Istanbul",
+        photoUrl: wm("Kuzguncuk houses.jpg"),
+        title: "庫茲袞朱克彩色木屋 & 1951 海上老字號 İsmet Baba 吃魚",
+        titleTr: "Kuzguncuk & Tarihi İsmet Baba (1951)",
+        alarm: "中午海鮮點鮮魚 + 沙拉 + 2 道輕前菜剛剛好，留點胃口給 15:35 卡德柯伊市場的淡菜與脆餅！",
+        bubble: "坐在緊貼博斯普魯斯海水的 1951 年老餐廳吃當季鮮魚！這裡清真寺、教堂和猶太會堂就在同一條街上！",
+        story: "亞洲岸最溫柔的彩色木屋小鎮庫茲袞朱克（Kuzguncuk），歷史上是穆斯林、亞美尼亞人與猶太人和平共居的漁村。街區內有居民抗議保住的 700 年歷史城市菜園，以及緊鄰碼頭、1951 年開業至今的海上海鮮老店 İsmet Baba。",
+        secrets: [
+          "土耳其諺語「去跟 Marko 帕夏訴苦」中的主角，就是當年住在庫茲袞朱克的紅新月會創辦人兼宮廷御醫。",
+          "若在巴拉特沒剛好銜接每小時一班的直達渡輪，可搭 T5 電車到艾米諾努，再轉船班極密的渡輪去于斯屈達爾。"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 土耳其最溫暖的小漁村",
+          title: "清真寺、教堂、猶太會堂共用同一堵牆，還有 700 年老菜園",
+          body: "來到亞洲區完全不同於老城區的溫柔小鎮！這裡自古就是穆斯林、亞美尼亞人和猶太人比鄰而居的村子，這條街上清真寺與教堂就在隔壁。村民甚至集體抗議擋下財團，保住了村中央這塊種菜種了 700 年的社區農園！我們要在海上飄著的 1951 年老餐廳吃當季 2 月最肥美的鮮魚。",
+          source: "考據：Kuzguncuk 歷史 · Vedat Milor / Kanaat Lokantası (1933)"
+        },
+        guide: "先在碼頭旁的 İsmet Baba 吃海景鮮魚午餐（13:15–14:30），餐後沿 İcadiye 大道散步、拍彩色木屋與 700 年社區菜園（14:30–15:15）。",
+        photoGuide: "Perihan Abla 巷弄的彩色木造老宅，以及從 İsmet Baba 窗邊拍出去的博斯普魯斯大橋。",
+        when: "13:15–14:30 午餐（建議訂位）· 14:30–15:15 街區散步。",
+        costTC: 95, costForeign: 95,
+        mealGroup: "d2_lunch",
+        mealOptions: [
+          { id: "ismet", tag: "🐟 1951 · 零距離海景", name: "İsmet Baba 海上餐廳（2 月鮮魚 + 蠶豆泥 + 炸花枝）", desc: "庫茲袞朱克碼頭旁 · 窗邊看海吃當季竹筴魚／藍魚（約 900–1,500 TL）", cost: 1200, bubble: "在 İsmet Baba 零距離看海吃 2 月當季鮮魚，等等留肚子去卡德柯伊吃淡菜！" },
+          { id: "kanaat", tag: "🏆 美食家推薦 · 🏛️ 1933", name: "Kanaat Lokantası（1933 百年家常菜）+ 1929 老麵包店", desc: "于斯屈達爾 93 年奧斯曼家常菜名店與焦糖奶布丁（約 500 TL）", cost: 500, bubble: "去了于斯屈達爾 1933 年的百年家常菜名店，每道燉菜都超下飯！" },
+          { id: "lightkuz", tag: "☕ 冬季肉桂熱飲", name: "1929 庫茲袞朱克老麵包店 / 肉桂蘭莖熱飲 Salep", desc: "若已在巴拉特吃飽，這裡點杯冬季限定肉桂熱飲配餅乾（約 200–300 TL）", cost: 250, bubble: "在 1929 年老麵包店買了蘑菇造型餅乾，配上一杯暖呼呼的冬季 Salep！" }
+        ],
+        refs: [
+          { label: "İsmet Baba 海鮮餐廳地圖", url: "https://www.google.com/maps/search/?api=1&query=Ismet+Baba+Kuzguncuk+Istanbul" },
+          { label: "庫茲袞朱克介紹 (Wikipedia)", url: "https://en.wikipedia.org/wiki/Kuzguncuk" }
+        ]
+      },
+      {
+        id: "d2-kadikoy", code: "2.4", x: 706, y: 528, lat: 40.9906, lng: 29.0247, elev: 15,
+        time: "15:35 – 17:15", hour: 16.2,
+        transit: "庫茲袞朱克 → 卡德柯伊公車 / 小巴（約 20 分鐘）", flatTransit: "公車 / 小巴直達市場口",
+        walkKm: 1.8, flatWalkKm: 1.0, mode: "bus", q: "Kadikoy Balikcilar Carsisi Istanbul",
+        photoUrl: wm("Ioannina - kokoretsi.jpg"),
+        title: "卡德柯伊魚市場（初體驗塞飯淡菜！）、1807 糖果老店 & 壁畫區",
+        titleTr: "Kadıköy Balıkçılar Çarşısı & Yeldeğirmeni",
+        alarm: "節奏提醒：第 2 天行程豐富！為了穩穩趕上 18:28 少女塔日落，請最晚 17:15 從卡德柯伊出發！淡菜務必挑人潮多的溫熱攤位買。",
+        bubble: "人生第一次吃擠滿檸檬的土耳其香料塞飯淡菜！17:15 準時出發去少女塔對岸看日落！",
+        story: "古希臘時期被稱為「盲人之地（Chalcedon）」的卡德柯伊，是與觀光老城截然不同的在地生活核心。市場裡有美食家大力推薦的 Halil 脆餅、Pideban 喬治亞起司蛋餅、1807 年營業至今的 Cafer Erol 百年糖果店，以及充滿巨幅建築壁畫的 Yeldeğirmeni 街區。",
+        secrets: [
+          "魚市場正中央藏著 1694 年的聖尤菲米亞東正教堂，清真寺與教堂就在熱鬧菜市場裡當鄰居。",
+          "古董街 Tellalzade 就在市場上方 3 分鐘處，但為了確保 17:15 準時搭車看夕陽，壁畫區可視時間彈性取捨。"
+        ],
+        twCard: {
+          badge: "🐚 台灣人最愛的街頭初體驗 · 「盲人之地」市集",
+          title: "第一次吃會擠滿滿檸檬的「土耳其香料塞飯淡菜」！",
+          body: "卡德柯伊在古希臘時期被笑稱為「盲人之地」（因為古人居然沒看到對面更美的半島），但現在卻是伊斯坦堡最地道、觀光客最少的生活市集！等一下要在攤位試吃「塞了肉桂香料飯的淡菜（Midye Dolma）」配國民脆餅 Lahmacun，旁邊還有 1807 年營業至今的粉紅糖果老店可以買伴手禮！提醒 17:15 準時出發去看夕陽。",
+          source: "美食考據：Vedat Milor 推薦 Halil Lahmacun & Pideban · 背包客棧美食"
+        },
+        guide: "從 Güneşli Bahçe 街走進魚市場 → 找排隊攤位買 6–8 顆塞飯淡菜 + Halil 脆餅分食 → 逛 1807 年 Cafer Erol 糖果店 → 時間充裕再順走 Yeldeğirmeni 壁畫街。",
+        photoGuide: "1807 年 Cafer Erol 繽紛華麗的土耳其軟糖櫥窗，以及 Yeldeğirmeni 整棟建築外牆的巨型壁畫。",
+        when: "15:35–17:15 · 最晚 17:15 搭 12/12A 公車或計程車（15–20 分鐘）前往 Salacak！",
+        costTC: 45, costForeign: 45,
+        mealGroup: "d2_snack",
+        mealOptions: [
+          { id: "street", tag: "🏆 必吃組合 · 淡菜初體驗", name: "塞飯淡菜（6–8 顆）+ Halil 國民脆餅 + 烤羊腸", desc: "擠滿新鮮檸檬的溫熱淡菜 + 美食家最愛 Halil Lahmacun 脆餅分食（約 400 TL）", cost: 400, bubble: "塞飯淡菜初體驗大成功！再配上一份酥脆的 Halil 肉末薄餅超滿足！" },
+          { id: "hacapuri", tag: "🏆 美食家推薦 · 起司蛋餅", name: "Pideban 喬治亞起司蛋餅 + 塞飯淡菜", desc: "濃郁牽絲的起司蛋烤餅（Haçapuri）配市場現買淡菜（約 450 TL）", cost: 450, bubble: "吃了美食家狂推的牽絲喬治亞起司蛋餅配市場淡菜！" },
+          { id: "cafer", tag: "🍬 1807 · 伴手禮與咖啡", name: "Şekerci Cafer Erol (1807) 軟糖 + 街區咖啡", desc: "想留胃口吃晚餐的話，買點百年手工軟糖配咖啡即可（約 200 TL）", cost: 200, bubble: "在 1807 年百年糖果老店買了手工軟糖當伴手禮！" }
+        ],
+        refs: [
+          { label: "Halil Lahmacun 脆餅地圖", url: "https://www.google.com/maps/search/?api=1&query=Halil+Lahmacun+Kadikoy" },
+          { label: "Şekerci Cafer Erol (1807) 官網", url: "https://www.sekercicafererol.com.tr/" }
+        ]
+      },
+      {
+        id: "d2-salacak", code: "2.5", x: 616, y: 344, lat: 41.0211, lng: 29.0041, elev: 3,
+        time: "17:35 – 18:35", hour: 18.2,
+        transit: "12/12A 公車或計程車（3.8 公里，15–20 分鐘）", flatTransit: "計程車或 12/12A 公車（海岸平路）",
+        walkKm: 0.9, flatWalkKm: 0.4, mode: "bus", q: "Semsi Pasa Mosque Salacak Istanbul",
+        photoUrl: wm("Evening in Istanbul (15852868549).jpg"),
+        title: "Salacak 海濱 & 無鳥落清真寺 — 少女塔夢幻日落 (18:28)",
+        titleTr: "Salacak & Şemsi Paşa Camii — Kız Kulesi Gün Batımı",
+        alarm: "日落時間約 18:28！18:35 後千萬別搭計程車跨海（下班尖峰塞車 8/10），走路 10 分鐘去搭渡輪最聰明！",
+        bubble: "天空轉成橘紫色了！身後這座小清真寺因為希南大師算準了風向，440 年來海鷗連停都不敢停！",
+        story: "1580 年大臣委託建築大師希南（Mimar Sinan）蓋一座「鳥不會飛來弄髒的清真寺」，大師便選在海峽南北風與海浪震動交會的這塊礁岩上。正前方的海上小島就是流傳著「毒蛇預言公主」傳說的少女塔（Kız Kulesi）。",
+        secrets: [
+          "天然防鳥結界：希南精準計算海風對流與浪濤拍岸的低頻震動，讓海鷗靠近圓頂就會受驚飛走，因此又稱「無鳥落清真寺（Kuşkonmaz Camii）」。",
+          "避開塞車秘訣：18:35 搭計程車過跨海大橋常塞 45–60 分鐘；改搭「于斯屈達爾 → 卡拉柯伊渡輪 + F2 地下纜車」全程只要 28 分鐘且完全不塞車！"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 建築大師的「海鷗結界」",
+          title: "1580 年神級建築師打造的「海鷗永遠不敢降落」清真寺",
+          body: "18:28 日落時刻！前方海中央是流傳著「毒蛇預言公主」傳說的少女塔，身後就是這座超迷你的海邊清真寺。當年大臣要求天才建築師希南（Mimar Sinan）蓋一座不會被鳥大便弄髒的清真寺，大師算準了南北風交會與海浪拍岸的震動頻率，讓海鷗只要靠近屋頂就會受驚飛走，440 年來完全靈驗！",
+          source: "建築秘辛：Mimar Sinan Külliyesi · Salacak Sunset Guide"
+        },
+        guide: "先在謝姆西帕夏清真寺海邊庭院看海浪，再往前走 150 公尺到 Salacak 海濱階梯，點杯熱紅茶配烤栗子靜靜迎接 18:28 夕陽。",
+        photoGuide: "必拍黃金時刻：日落（18:28）後約 10 分鐘天空呈現藍紫色魔幻時刻，從岸邊階梯一次把少女塔＋對岸托普卡匹皇宮與聖索菲亞收進同框！",
+        when: "17:35–18:35 · 18:35 沿海岸步行 10 分鐘去于斯屈達爾碼頭搭船！",
+        costTC: 200, costForeign: 200,
+        refs: [
+          { label: "謝姆西帕夏清真寺 (Wikipedia)", url: "https://en.wikipedia.org/wiki/%C5%9Eemsi_Pasha_Mosque" },
+          { label: "少女塔介紹 (Wikipedia)", url: "https://zh.wikipedia.org/wiki/%E5%B0%91%E5%A5%B3%E5%A1%94_(%E4%BC%8A%E6%96%AF%E5%9D%A6%E5%A0%A1)" }
+        ]
+      },
+      {
+        id: "d2-dinner", code: "2.6", x: 424, y: 194, lat: 41.0298, lng: 28.9735, elev: 52,
+        time: "18:45 – 22:30", hour: 20.5,
+        transit: "于斯屈達爾 → 卡拉柯伊渡輪 (15 分) + F2 纜車 (90 秒) · 零塞車", flatTransit: "渡輪 + F2 地下纜車（90 秒）+ 平路 3 分鐘",
+        walkKm: 1.2, flatWalkKm: 0.5, mode: "ferry", q: "Asmali Cavit Beyoglu Istanbul",
+        photoUrl: wm("Istiklal Avenue at Night (April 2011).jpg"),
+        title: "1875 百年地下纜車 + 獨立大道夜遊 & 週二傳統酒館／炭烤晚餐",
+        titleTr: "Beyoğlu F2 Tünel (1875) + İstiklal + Akşam Yemeği",
+        alarm: "熱門餐廳務必提前訂位！22:30 回程請避開 Tarlabaşı 暗巷，搭 T1 電車（末班約 00:04）或叫 BiTaksi 計程車（約 250 TL）。",
+        bubble: "搭上 1875 年世界第二古老的地鐵！開幕第一週大家怕塌陷不敢搭，工程師只好先載牛和羊跑給大家看！",
+        story: "從于斯屈達爾搭 15 分鐘渡輪回卡拉柯伊，接著搭 1875 年完工、僅次於倫敦的世界第二古老地下鐵路 F2 Tünel，90 秒無痛爬升到貝伊奧盧（Beyoğlu）。晚餐前可先在熱鬧的獨立大道散步 30 分鐘、拍紅色復古電車與聖安多尼天主堂（免費），再入座享用伊斯坦堡經典夜宴。",
+        secrets: [
+          "1875 載牛試營運：當年居民害怕地底隧道會塌，法國工程師只好先讓牛、羊、馬搭車廂來回跑了好幾週，大家看動物都沒事才敢買票！",
+          "安全返程：從卡拉柯伊搭 T1 電車（3 分鐘）或直接從佩拉宮前用 BiTaksi / Uber 叫車（5–8 分鐘，約 230–260 TL）直達飯店門口。"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 世界第二老地鐵的可愛故事",
+          title: "1875 年世界第二古老地鐵！開幕第一週只敢載「牛和羊」",
+          body: "我們剛搭這班 90 秒爬上山坡的小地鐵叫 F2 Tünel，建於 1875 年，只比倫敦地鐵晚幾年！剛完工時伊斯坦堡居民害怕地底暗洞會塌陷死活不敢搭，法國工程師只好先讓「牛、羊、馬」坐車廂來回跑好幾週，大家看動物都平安無事才敢買票上車！",
+          source: "鐵道史料：İETT Tünel Tarihi · 台灣旅人較少知的細節"
+        },
+        guide: "19:15 出纜車站後，在 20:30 晚餐訂位前先逛獨立大道與聖安多尼教堂（免費），再步行至選定的餐廳。",
+        photoGuide: "獨立大道上緩緩駛過的紅色復古電車，以及夜晚點滿燭火的聖安多尼天主堂中庭。",
+        when: "19:15–20:15 獨立大道散步 · 20:30 晚餐。",
+        costTC: 100, costForeign: 100,
+        mealGroup: "d2_dinner",
+        mealOptions: [
+          { id: "cavit", tag: "🏆 美食家最愛 · 傳統酒館", name: "Asmalı Cavit（嫩煎羊肝與經典開胃菜 Meze）", desc: "纜車站步行 3 分鐘 · 最具代表性的貝伊奧盧傳統酒館（含酒約 2,000–3,200 TL）", cost: 2600, bubble: "在老饕名店 Asmalı Cavit 吃嫩煎羊肝和滿滿冷熱前菜，慶祝充實的週二夜晚！" },
+          { id: "eleos", tag: "🌊 希臘風酒館 · 金角灣夜景", name: "Eleos（Tünel / 貝伊奧盧）", desc: "白色桌巾的優雅希臘風格酒館，主打海鮮冷盤與熱前菜（約 2,800 TL）", cost: 2800, bubble: "在 Eleos 看著金角灣夜景，享用超精緻的海鮮前菜大餐！" },
+          { id: "ali", tag: "🌟 米其林必比登 · 卡拉柯伊", name: "Ali Ocakbaşı（無煙景觀炭烤餐廳）", desc: "金角灣高樓夜景炭烤 · 不喝酒約 1,750 TL／含酒約 3,000 TL · 搭 T1 回飯店只要 3 分鐘", cost: 2200, bubble: "在米其林必比登推薦的 Ali Ocakbaşı 看著夜景吃炭烤羊排，完全沒有油煙味！" },
+          { id: "despina", tag: "🎻 1946 · 現場古典音樂", name: "Madam Despina（1946 百年現場演奏酒館）", desc: "最有老伊斯坦堡風情的現場音樂酒館（約 2,600 TL + 來回計程車分攤）", cost: 2950, bubble: "在 1946 年老酒館聽現場土耳其古典音樂，氣氛絕佳！" },
+          { id: "haci", tag: "🏛️ 1888 · 無酒精宮廷菜", name: "Hacı Abdullah Lokantası (1888) / Galataport 港區", desc: "獨立大道上 138 年歷史的無酒精奧斯曼宮廷菜（約 650 TL）", cost: 650, bubble: "在 1888 年開業的奧斯曼老餐廳品嚐了道地宮廷燉菜和果乾湯！" }
+        ],
+        refs: [
+          { label: "Asmalı Cavit 評價與地圖", url: "https://www.google.com/maps/search/?api=1&query=Asmali+Cavit+Istanbul" },
+          { label: "Ali Ocakbaşı (米其林必比登)", url: "https://www.google.com/maps/search/?api=1&query=Ali+Ocakbasi+Karakoy" }
+        ]
+      }
+    ]
+  },
+  {
+    id: 2,
+    label: "第 3 天 · 2/3 (三)",
+    stops: [
+      {
+        id: "d3-cagaloglu", code: "3.1", x: 396, y: 394, lat: 41.0112, lng: 28.9756, elev: 34,
+        time: "08:15 – 08:55", hour: 8.7,
+        transit: "退房寄放行李 · 步行 450 公尺緩坡", flatTransit: "🔋 省力模式：寄放行李後搭 T1 電車 2 站（4 分鐘）",
+        walkKm: 0.6, flatWalkKm: 0.2, mode: "walk", q: "Cagaloglu Hamami Istanbul",
+        photoUrl: wm("T1 Istanbul Tram with Hagia Sophia in the background, March 2024.jpg"),
+        title: "飯店退房寄放行李 + 早餐 + 百年文學坡道 (Bab-ı Ali)",
+        titleTr: "Valiz Emanet + Kahvaltı + Cağaloğlu Yokuşu",
+        alarm: "請準時 08:45 從飯店出發，才能在 09:00 搶頭香進地下水宮免排隊！",
+        bubble: "退房把行李寄放在飯店櫃檯！今天全天都在飯店附近玩，晚上直接回來拿行李搭渡輪去巴士站！",
+        story: "從西爾凱吉往上走到地下水宮的 Ankara 大街，奧斯曼時期是首相府大門（Bab-ı Ali），近百年來更是土耳其報社與文學家的心臟地帶。沿途會經過 1741 年興建的知名古老浴場 Cağaloğlu Hamamı。",
+        secrets: [
+          "1940 年代土耳其名作家薩巴哈丁・阿里手臂打著石膏時，就是在這條坡道上的咖啡館交出暢銷小說《穿貂皮大衣的瑪丹娜》連載稿！",
+          "把老城區移到第 3 天後，今天所有景點都離飯店只要 5–12 分鐘，徹底告別來回奔波拿行李的煩惱。"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 土耳其國民作家散步坡",
+          title: "1940 年代的文學心臟：戴著石膏交稿《穿貂皮大衣的瑪丹娜》",
+          body: "別以為這只是一條普通的斜坡！在奧斯曼時期這是首相府大門（Bab-ı Ali），到了 1940 年代變成全土耳其報社與詩人的聖地。著名作家薩巴哈丁・阿里當年手臂打著石膏，就是在這條街的咖啡館交出暢銷小說《穿貂皮大衣的瑪丹娜》連載稿。台灣人來通常只搭電車經過，用走的才看得到 1741 年的古蹟澡堂！",
+          source: "文學史料：Sabahattin Ali & Orhan Veli Bab-ı Ali Anıları"
+        },
+        guide: "辦理退房並將大件行李寄放飯店櫃檯。不想走上坡的話，打開「🔋 省力平路」直接搭 T1 電車 2 站到蘇丹艾哈邁德站。",
+        photoGuide: "奧斯曼時期的 Bab-ı Ali 歷史大門與 1741 年 Cağaloğlu 古蹟澡堂入口。",
+        when: "08:30 退房寄放 · 08:45 出發 · 09:00 準時抵達地下水宮！",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d3_bfast",
+        mealOptions: [
+          { id: "hotel", tag: "🏨 內含免費 · 0 TL", name: "飯店內含自助早餐", desc: "0 TL · 08:45 準時出發，穩穩搶 09:00 地下水宮頭香", cost: 0, bubble: "在飯店吃完免費早餐，散步走文學坡道去搶 09:00 地下水宮開門！" },
+          { id: "teo", tag: "🍳 07:30 開門 · 土耳其炒蛋", name: "Meşhur Menemenci Teo（牛肉／香腸番茄炒蛋）", desc: "07:30 就開門（約 250–400 TL）· 熱呼呼鐵鍋 Menemen 配現烤麵包", cost: 325, bubble: "在人氣老店吃了熱騰騰的鐵鍋番茄炒蛋 Menemen，元氣滿滿！" }
+        ],
+        refs: [
+          { label: "Menemenci Teo 地圖", url: "https://www.google.com/maps/search/?api=1&query=Menemenci+Teo+Fatih+Istanbul" }
+        ]
+      },
+      {
+        id: "d3-yerebatan", code: "3.2", x: 438, y: 422, lat: 41.0084, lng: 28.9779, elev: 36,
+        time: "09:00 – 09:40", hour: 9.2,
+        transit: "飯店步行約 850 公尺（或 T1 電車 2 站）", flatTransit: "T1 電車 Gülhane → Sultanahmet（4 分鐘）",
+        walkKm: 0.4, flatWalkKm: 0.15, mode: "walk", q: "Basilica Cistern Istanbul",
+        photoUrl: wm("Cisterna Basílica, Estambul, Turquía, 2024-09-28, DD 58-60 HDR.jpg"),
+        title: "地下水宮殿 (09:00 零排隊搶頭香) & 羅馬世界 0 公里石",
+        titleTr: "Yerebatan Sarnıcı & Roma Milyon Taşı",
+        alarm: "黃金時間警報：10:15 後旅行團湧入，排隊常要 45–60 分鐘！務必 09:00 準時進場！",
+        bubble: "09:00 一開門就衝進來完全免排隊！除了倒立梅杜莎，記得找永遠濕潤的「哭泣之柱」和出口對面的世界零公里石！",
+        story: "西元 532 年查士丁尼大帝動用 336 根大理石柱興建的巨型地下蓄水宮殿（博物館卡不適用；本國票 450 TL／外籍票約 1,950 TL）。燈光重新設計後充滿奇幻氛圍，也是電影《地獄》的取景地。",
+        secrets: [
+          "哭泣之柱：水宮中段有根刻滿孔雀眼紋、柱身永遠濕潤的石柱，相傳是為了紀念建造水宮時罹難的奴隸。",
+          "羅馬零公里基準石（Milyon Taşı）：走出水宮出口正對面路邊的單根斷裂石柱，曾是整個東羅馬帝國丈量全世界距離的 0 公里起點！"
+        ],
+        twCard: {
+          badge: "💡 背包客棧熱門話題・完整深度版",
+          title: "為什麼這根柱子千年不乾？＆ 出口對面被遺忘的「世界中心」",
+          body: "我們 09:00 一開門就衝進來，完全不用像部落客說的排隊一小時！裡面除了最紅的《地獄》倒立梅杜莎石像，中間那根永遠濕潤的「哭泣之柱」是為了紀念西元 532 年建水宮時喪命的奴隸。\n\n🌟 加碼隱藏點：走出水宮正對面馬路邊，有一根不起眼的斷裂石柱（Milyon Taşı）——那曾是整個東羅馬帝國的「世界零公里起點」喔！",
+          source: "台灣論壇對照：痞客邦多有哭泣之柱，極少提及出口對面的羅馬零公里石 Milyon Taşı"
+        },
+        guide: "09:00 進場 → 欣賞光影石柱林 → 中段找哭泣之柱 → 最深處左側看兩座梅杜莎石像 → 出口對面順拍羅馬零公里石。",
+        photoGuide: "入口木棧道起點拍琥珀色燈光與水面倒影，以及最深處的倒立梅杜莎石柱底座。",
+        when: "09:00–09:40（搶開門是省時間的最高原則）。",
+        costTC: 450, costForeign: 1950,
+        refs: [
+          { label: "地下水宮殿官網", url: "https://yerebatan.com/" },
+          { label: "痞客邦遊記：地下水宮哭泣之柱與梅杜莎", url: "https://www.google.com/search?q=site:pixnet.net+%E5%9C%B0%E4%B8%8B%E7%9A%87%E5%AE%AE+%E5%93%AD%E6%B3%A3%E4%B9%8B%E6%9F%B1" }
+        ]
+      },
+      {
+        id: "d3-sultanahmet", code: "3.3", x: 458, y: 462, lat: 41.0054, lng: 28.9768, elev: 42,
+        time: "09:45 – 10:35", hour: 10.1,
+        transit: "平路步行 300 公尺（3 分鐘）", flatTransit: "平路步行 300 公尺（3 分鐘）",
+        walkKm: 0.3, flatWalkKm: 0.3, mode: "walk", q: "Sultanahmet Mosque Istanbul",
+        photoUrl: wm("Sultan Ahmed Mosque, Istanbul.jpg"),
+        title: "聖索菲亞外觀 + 藍色清真寺（低頭鐵鍊與鴕鳥蛋）& 古羅馬賽馬場",
+        titleTr: "Ayasofya (Dışarıdan) + Sultanahmet Camii & Hipodrom",
+        alarm: "女性進清真寺請自備圍巾／頭巾放在包包裡，可省去入口排隊借用的時間！",
+        bubble: "進藍色清真寺西門記得抬頭看那條低垂鐵鍊——連騎馬的蘇丹皇帝進門都得低頭致敬！",
+        story: "537 年建造的聖索菲亞大教堂外觀免費欣賞（外籍人士上二樓畫廊另需 25 歐元）。對面即是免費參觀的 1616 年藍色清真寺，旁邊的古羅馬賽馬場遺址更佇立著 3,500 年歷史的埃及方尖碑與西元前 479 年的青銅蛇柱。",
+        secrets: [
+          "皇帝低頭鐵鍊：西側中庭入口故意掛得很低的鐵鍊，讓唯一能騎馬進院的蘇丹皇帝也不得不低頭閃避，象徵在神面前人人謙卑。",
+          "防蜘蛛真鴕鳥蛋：大吊燈上掛著一顆顆白色真鴕鳥蛋，利用乾燥氣味防止蜘蛛結網（這點超受台灣旅人喜愛！）。",
+          "腳下 4 公尺深處，曾見證西元 532 年尼卡暴動中三萬名戰車賽觀眾喪命的歷史。"
+        ],
+        twCard: {
+          badge: "🌟 台灣罕見秘辛（鐵鍊）+ 💡 部落格熱門（鴕鳥蛋）",
+          title: "讓皇帝騎馬也得低頭的鐵鍊 ＆ 防蜘蛛的「真鴕鳥蛋」",
+          body: "走進藍色清真寺西門時記得抬頭看那條「低垂的鐵鍊」！過去只有蘇丹皇帝能騎馬進院子，建築師故意把鐵鍊掛低，連皇帝都必須低下頭免得撞到，象徵「在神面前人人都要謙卑」——這點台灣旅遊部落格幾乎沒寫過！\n\n💡 另外大吊燈上掛著白白的球，就是台灣網友最愛找的「真鴕鳥蛋」，因為乾燥後的氣味能驅趕蜘蛛不結網！廣場上的紅色方尖碑則已經 3,500 歲了，腳下四公尺曾埋著三萬名戰車賽暴動死者。",
+          source: "交叉比對：痞客邦（均有寫鴕鳥蛋，少提西門低垂鐵鍊與尼卡暴動 3 萬人）"
+        },
+        guide: "先在兩座清真寺之間的噴水池公園拍照 → 從賽馬場側的西門（低垂鐵鍊下方）進入藍色清真寺 → 參觀完順看德國噴泉金頂與埃及方尖碑。",
+        photoGuide: "噴水池公園可同時拍到藍色清真寺六根宣禮塔與聖索菲亞大圓頂。",
+        when: "09:45–10:35（遠離午禱關閉時段，人潮較少）。",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d3_kofte",
+        mealOptions: [
+          { id: "skip_kofte", tag: "⏩ 繼續走（中午去香料市集吃）", name: "這裡先不吃（留肚子去艾米諾努吃午餐）", desc: "0 TL · 接著逛有頂大市集 → 蘇萊曼尼耶 → 百年發酵飲 → 艾米諾努午餐", cost: 0, bubble: "逛完藍色清真寺，出發去 1461 年世界第一座室內百貨——有頂大市集！" },
+          { id: "sultan_kofte", tag: "🏛️ 1920 · 百年肉丸名店", name: "Tarihi Sultanahmet Köftecisi（1920 百年烤肉丸）", desc: "同一家族經營 106 年的招牌烤肉丸配粗粒小麥甜點（約 350–450 TL）", cost: 400, bubble: "順路品嚐了 1920 年開業至今的百年烤肉丸老店！" }
+        ],
+        refs: [
+          { label: "痞客邦實測：藍色清真寺鴕鳥蛋與方尖碑", url: "https://salixchung.pixnet.net/blog/posts/10332088015" },
+          { label: "藍色清真寺 (Wikipedia)", url: "https://zh.wikipedia.org/wiki/%E8%98%87%E4%B8%B9%E8%89%BE%E5%93%88%E9%82%81%E5%BE%B7%E6%B8%85%E7%9C%9F%E5%AF%BA" }
+        ]
+      },
+      {
+        id: "d3-bazaar", code: "3.4", x: 300, y: 405, lat: 41.0106, lng: 28.9681, elev: 49,
+        time: "10:45 – 12:00", hour: 11.4,
+        transit: "緩上坡步行約 900 公尺（10 分鐘）", flatTransit: "T1 電車 Sultanahmet → Beyazıt（4 分鐘）",
+        walkKm: 0.9, flatWalkKm: 0.4, mode: "walk", q: "Zincirli Han Grand Bazaar Istanbul",
+        photoUrl: wm("Grand Bazaar, Istanbul.jpg"),
+        title: "有頂大市集 (1461) & 隱藏版黃紅中庭 Zincirli Han",
+        titleTr: "Kapalıçarşı (1461) & Zincirli Han",
+        alarm: "防迷路心法：請從 1 號門（Nuruosmaniye 門）走進去，沿主幹道直走！",
+        bubble: "1461 年蓋的世界第一座巨型室內商場！別迷路，直奔裡面超好拍的鮮黃配磚紅秘密中庭 Zincirli Han！",
+        story: "1461 年由征服者穆罕默德二世興建，擁有超過 60 條室內巷道與 4,000 家店鋪。藏在市集內的 Zincirli Han 是 18 世紀絲路商隊歇腳的石造旅店，中庭安靜又充滿復古氣息。",
+        secrets: [
+          "裡面攤販非常熱情招呼，微笑搖頭說聲謝謝繼續往前走即可。",
+          "附近巷弄藏著 1956 年開業的在地家常燉菜名店 Subaşı Lokantası。"
+        ],
+        twCard: {
+          badge: "🕌 1461 年世界第一座室內百貨公司",
+          title: "超過 60 條巷子、4,000 間店的迷宮，這樣走才不會迷路！",
+          body: "有頂大市集建於 1461 年，當年就是為了籌措資金建造教堂與城市而蓋。我們不用在裡面亂逛買貴東西，只要直走到裡面這個鮮黃配磚紅色的「鎖鏈旅店中庭（Zincirli Han）」，看看 18 世紀絲路商隊停放駱駝休息的地方，超好拍又安靜！",
+          source: "建築指南：Kapalıçarşı Zincirli Han · 背包客棧防迷路路線"
+        },
+        guide: "從 1 號門（Nuruosmaniye）進 → 沿 Kalpakçılarbaşı 主街走 → 右轉進 Zincirli Han 拍照 → 逛中央古董區（Cevahir Bedesteni）→ 從 Beyazıt／Mercan 方向出。",
+        photoGuide: "Zincirli Han 中庭正中央的老樹搭配鮮黃與磚紅雙色石造拱廊。",
+        when: "10:45–12:00（12:15 準時前往蘇萊曼尼耶，避開 13:05 午禱關閉）。",
+        costTC: 0, costForeign: 0,
+        refs: [
+          { label: "有頂大市集 (Wikipedia)", url: "https://zh.wikipedia.org/wiki/%E5%A4%A7%E5%B7%B4%E6%89%8E_(%E4%BC%8A%E6%96%AF%E5%9D%A6%E5%A0%A1)" }
+        ]
+      },
+      {
+        id: "d3-suleymaniye", code: "3.5", x: 258, y: 324, lat: 41.0161, lng: 28.9640, elev: 58,
+        time: "12:15 – 13:15", hour: 12.6,
+        transit: "步行 850 公尺 + 下坡 550 公尺至 Vefa 老店", flatTransit: "步行至山頂（海拔 58m）後全程下坡 550 公尺",
+        walkKm: 1.4, flatWalkKm: 1.1, mode: "walk", q: "Suleymaniye Mosque Istanbul",
+        photoUrl: wm("Süleymaniye Mosque, Istanbul, 20260606 0805 1307.jpg"),
+        title: "蘇萊曼尼耶清真寺 (1557) & 觀景台 → 1876 百年小米飲 Vefa Boza",
+        titleTr: "Süleymaniye Camii & Vefa Bozacısı (1876)",
+        alarm: "關鍵時間：午禱約 13:23，清真寺內部約 13:05 暫停參觀 → 請「先入內參觀」(12:15–12:40)，「再拍後院海景」(12:40–13:00)！",
+        bubble: "建築大師希南當年拿「沒放菸草的水煙壺」咕嚕咕嚕測圓頂回音的地方！出門去喝 1876 年老店的冬季小米飲！",
+        story: "建築師希南於 1557 年完成的巔峰傑作，比藍色清真寺清幽許多且視野無敵。大廳巧妙利用氣流把數百盞油燈的黑煙吸進「集煙室」做成書法墨水。步行 7 分鐘外的 1876 年老店 Vefa Bozacısı，店內至今供奉著國父凱末爾喝過的小米發酵飲（Boza）杯子。",
+        secrets: [
+          "無菸水煙壺測音響：當年有人打小報告說希南在清真寺裡偷抽水煙，蘇丹衝進來抓包才發現裡面根本沒菸草，大師是靠水泡聲在測試圓頂的共鳴音效！",
+          "圓規造型陵墓：轉往 Vefa 老店的轉角處就是希南本人的陵墓，俯視平面圖呈現一個三角形的建築師圓規。"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 建築之神的「無菸水煙壺」",
+          title: "皇上衝進清真寺抓偷懶，卻發現大師正在用「水煙壺」測音響！",
+          body: "這座 1557 年的清真寺沒有藍色清真寺那麼擁擠，反而是老外最愛的一座！當初工期拖太久，有人跟蘇丹打小報告說建築師希南整天在裡面抽水煙偷懶。蘇丹衝來突襲，才發現水煙壺裡根本沒有菸草——大師是在靠「咕嚕咕嚕」的水泡聲測試整個大圓頂的回音共鳴！\n\n另外他還利用氣流把全場油燈黑煙吸進門口的小房間收集起來，做成高級書法墨水！出門記得喝一杯 1876 年老店熱呼呼的小米發酵飲 Boza（配肉桂和烤鷹嘴豆）。",
+          source: "歷史典故：Süleymaniye Camii Akustik & İs Odası · Erzincanlı Ali Baba (1924)"
+        },
+        guide: "12:15 先直接進入清真寺內部參觀 → 12:40 到後方大花園露台俯瞰整個金角灣與博斯普魯斯海峽 → 步行去 1876 年 Vefa Bozacısı 喝一杯冬季限定小米飲。",
+        photoGuide: "清真寺後方觀景牆，一次把金角灣、加拉達石塔與跨海大橋收進鏡頭。",
+        when: "12:15–13:00（務必在 13:05 午禱清場前入內！）。",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d3_vefa",
+        mealOptions: [
+          { id: "boza", tag: "🏛️ 1876 · 冬季限定名店", name: "Vefa Bozacısı（1876 肉桂烤鷹嘴豆小米發酵飲）", desc: "150 年歷史老店，口感濃稠微酸帶肉桂香（約 100–150 TL）", cost: 125, bubble: "在 1876 年老店喝了撒滿肉桂粉和烤鷹嘴豆的冬季 Boza，味道超特別！" },
+          { id: "alibaba", tag: "🏛️ 1924 · 百年燉白豆", name: "Vefa 小米飲 + 1924 百年銅鍋燉白豆飯（Ali Baba）", desc: "清真寺正對面 102 年歷史燉白豆名店配奶油飯（約 350 TL）", cost: 350, bubble: "在清真寺對面的 1924 年老店吃了超香的銅鍋燉白豆配奶油飯！" }
+        ],
+        refs: [
+          { label: "蘇萊曼尼耶清真寺 (Wikipedia)", url: "https://zh.wikipedia.org/wiki/%E8%98%87%E8%90%8A%E6%9B%BC%E5%B0%BC%E8%80%B6%E6%B8%85%E7%9C%9F%E5%AF%BA" },
+          { label: "Vefa Bozacısı (1876) 地圖", url: "https://www.google.com/maps/search/?api=1&query=Vefa+Bozacisi+Istanbul" }
+        ]
+      },
+      {
+        id: "d3-eminonu", code: "3.6", x: 350, y: 320, lat: 41.0176, lng: 28.9688, elev: 8,
+        time: "13:25 – 14:35", hour: 13.8,
+        transit: "全程下坡步行 1.1 公里（非常輕鬆）", flatTransit: "全程下坡步行 1.1 公里（超輕鬆）",
+        walkKm: 1.1, flatWalkKm: 1.1, mode: "walk", q: "Rustem Pasha Mosque Istanbul",
+        photoUrl: wm("Spice Bazaar, Istanbul.jpg"),
+        title: "魯斯坦帕夏清真寺 (1561) + 香料市集 & 午餐（趕 14:40 遊船）",
+        titleTr: "Rüstem Paşa Camii + Mısır Çarşısı & Öğle Yemeği",
+        alarm: "想搭 14:40 市營短程遊船，請 14:25 前抵達艾米諾努碼頭！（若選擇吃百年名店 Pandeli，遊船改搭 15:00 Turyol。）",
+        bubble: "菜市場二樓藏著失傳 400 年的「珊瑚紅瓷磚」清真寺！逛完香料市集吃個午餐，準備 14:40 上船遊海峽！",
+        story: "藏在批發街 Hasırcılar 秘密石梯上的魯斯坦帕夏清真寺（1561 年），滿牆貼著伊茲尼克（İznik）磁磚黃金時期最珍貴的立體番茄珊瑚紅瓷磚。緊鄰的 1664 年香料市集（埃及市集）大門二樓，正是 1901 年開業、獲米其林推薦的土耳其藍磁磚餐廳 Pandeli。",
+        secrets: [
+          "失傳的珊瑚紅：那種立體感極強的珊瑚紅色釉料僅在 1555–1595 年間出現過，工匠過世後配方失傳，現代實驗室至今仍無法 100% 複製。",
+          "Pandeli 訂位提醒：週二、週三有營業，但強烈建議提前 Email 訂位，且不接受只點甜點或咖啡。"
+        ],
+        twCard: {
+          badge: "🌟 台灣旅遊網罕見秘辛 · 失傳四百年的「珊瑚紅瓷磚」",
+          title: "菜市場樓梯隱藏版清真寺：連現代實驗室都複製不出來的紅！",
+          body: "這座超低調的清真寺藏在香料市集旁二樓的秘密小樓梯上！牆面貼滿 1561 年的極品磁磚，其中那種立體感超強的「番茄珊瑚紅」只在歷史上短短存在過 40 年，老師傅過世後配方失傳，到今天化學實驗室都調不出來！\n\n旁邊香料市集樓上的 Pandeli 餐廳從 1901 年開到現在，連英國女王和奥黛麗赫本都吃過。",
+          source: "磁磚考據：Rüstem Paşa İznik Tiles · Pandeli (1901) Michelin"
+        },
+        guide: "從 Hasırcılar 街小石門爬旋轉梯上魯斯坦帕夏清真寺 → 穿過香料市集買茶葉／香料 → 吃午餐後於 14:25 走到碼頭刷卡上船。",
+        photoGuide: "魯斯坦帕夏清真寺牆面上細緻的鬱金香與康乃馨珊瑚紅伊茲尼克磁磚。",
+        when: "13:25–14:30 · 搭 14:40 渡輪請 14:25 到閘口！",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d3_lunch",
+        mealOptions: [
+          { id: "fast", tag: "⛴️ 穩搭 14:40 遊船", name: "艾米諾努快速午餐（烤魚捲 / 烤餅 / 肉丸）", desc: "香料市集周邊快吃（約 250–400 TL）· 準時銜接 14:40 市營短程博斯普魯斯遊船", cost: 325, bubble: "快速吃完烤魚捲，14:25 準時抵達艾米諾努碼頭閘口等上船！" },
+          { id: "pandeli", tag: "🌟 米其林推薦 · 🏛️ 1901", name: "Pandeli（1901 土耳其藍磁磚百年餐廳）", desc: "需提前 Email 訂位 · 招牌蘇丹茄泥燉羊（約 1,000–1,600 TL）→ 遊船改搭 15:00 Turyol", cost: 1300, bubble: "在 1901 年土耳其藍磁磚餐廳 Pandeli 吃了招牌蘇丹茄泥燉羊，接著搭 15:00 遊船！" }
+        ],
+        refs: [
+          { label: "魯斯坦帕夏清真寺 (Wikipedia)", url: "https://en.wikipedia.org/wiki/R%C3%BCstem_Pasha_Mosque" },
+          { label: "Pandeli 百年餐廳官網", url: "https://www.pandeli.com.tr/" }
+        ]
+      },
+      {
+        id: "d3-bosphorus", code: "3.7", x: 646, y: 120, lat: 41.0846, lng: 29.0566, elev: 2,
+        time: "14:40 – 16:30", hour: 15.5,
+        transit: "市營短程博斯普魯斯遊船（14:40 原船往返）", flatTransit: "坐船吹海風喝熱茶看歐亞兩岸（零體力消耗！）",
+        walkKm: 0.3, flatWalkKm: 0.3, mode: "ferry", q: "Rumeli Fortress Istanbul",
+        photoUrl: wm("Rumeli Hisari 2013.jpg"),
+        title: "14:40 市營博斯普魯斯短程遊船（艾米諾努原船來回）",
+        titleTr: "Şehir Hatları Kısa Boğaz Turu (14:40)",
+        alarm: "黃金座位法則：上船後「去程請坐左側（歐洲岸）」！票價本地 170 TL／外籍約 340 TL。",
+        bubble: "搶到左側好位子了！多爾瑪巴赫切新皇宮、歐塔科伊水上清真寺，還有只花 4 個月就蓋好的魯梅利城堡都在左手邊！",
+        story: "每天 14:40 從艾米諾努碼頭直航出發，不需換船，依序經過多爾瑪巴赫切新皇宮、徹拉安宮、歐塔科伊清真寺、海濱豪宅與魯梅利城堡後折返，約 16:30 回到艾米諾努（全長約 1 小時 50 分鐘）。位於海峽最窄處（698 公尺）的魯梅利城堡，是 21 歲的蘇丹穆罕默德二世於 1452 年僅花 4 個月就搶建完成的攻城要塞。",
+        secrets: [
+          "2 月海風冷，隨時可以進室內暖氣艙靠窗點一杯熱紅茶配芝麻圈 Simit（約 70–100 TL）。",
+          "備案船班：若不小心錯過 14:40，旁邊有 15:00 的 Turyol 民營遊船（約 1.5 小時，約 250–350 TL）。"
+        ],
+        twCard: {
+          badge: "📸 攝影黃金座位 · 4 個月完工的歐亞鎖喉城堡",
+          title: "去程請死守船艙「左側」！一次看完皇宮與征服者城堡",
+          body: "這班 14:40 官方渡輪不需換船、來回 110 分鐘（外國人約 340 TL）！去程時所有經典建築——多爾瑪巴赫切新皇宮（國父凱末爾逝世處）、最上鏡的歐塔科伊水上清真寺、以及 21 歲的蘇丹穆罕默德二世為攻打君士坦丁堡、只花「4 個月」就搶建封鎖黑海的魯梅利城堡——通通在我們左邊！冷了就進暖氣艙喝熱紅茶配芝麻圈。",
+          source: "官網時刻確認：Şehir Hatları Kısa Boğaz Turu · 台灣攝影攻略"
+        },
+        guide: "從香料市集走 250 公尺至加拉達大橋右側的 Eminönü 博斯普魯斯碼頭，14:25 排隊進場，上船搶左側靠窗位。",
+        photoGuide: "從左側船窗拍歐塔科伊清真寺與博斯普魯斯大橋同框，以及壯觀的魯梅利城堡城牆。",
+        when: "14:40 準時開船 → 約 16:30 返回艾米諾努。",
+        costTC: 250, costForeign: 420,
+        refs: [
+          { label: "市營渡輪：短程遊船官方介紹", url: "https://sehirhatlari.istanbul/tr/seferler/bogaz-turlari/kisa-bogaz-turu-82" }
+        ]
+      },
+      {
+        id: "d3-pera", code: "3.8", x: 414, y: 162, lat: 41.0312, lng: 28.9739, elev: 66,
+        time: "16:35 – 18:40", hour: 18.0,
+        transit: "過加拉達大橋 → F2 纜車（90 秒）→ 佩拉宮飯店", flatTransit: "🔋 省力模式：搭 F2 纜車 90 秒上山 → 平路散步至佩拉宮",
+        walkKm: 2.1, flatWalkKm: 0.9, mode: "tram", q: "Pera Palace Hotel Istanbul",
+        photoUrl: wm("Pera Palace Hotel, Istanbul (53657021010).jpg"),
+        title: "加拉達夕陽 (18:29) → 佩拉宮飯店 (1892 古董電梯 & 411 號房)",
+        titleTr: "Galata Gün Batımı → Pera Palas Oteli (1892)",
+        alarm: "請於 18:45 從卡拉柯伊搭 T1 電車回 Sirkeci 飯店拿行李，穩穩接 19:15 汽車渡輪！",
+        bubble: "1892 年伊斯坦堡第一部「紅色花邊古董電梯」就在這裡！還藏著阿嘉莎・克莉絲蒂神隱 11 天的 411 號房傳說！",
+        story: "1892 年專為東方快車貴賓興建的佩拉宮飯店（Pera Palace），是當年除了皇宮之外全城第一棟擁有電力、熱水與電動電梯的建築。101 號房是國父凱末爾紀念博物館，411 號房則是推理女王阿嘉莎・克莉絲蒂的常住房間。",
+        secrets: [
+          "411 號房的生鏽鑰匙：阿嘉莎 1926 年曾神秘失蹤 11 天不願多談，1979 年人們竟在她常住的 411 號房地板下挖出一把神秘生鏽鐵鑰匙！",
+          "對門口服務人員微笑致意即可免費入內參觀大廳與拍照（不一定要消費喝下午茶）。"
+        ],
+        twCard: {
+          badge: "🔑 偵探小說懸案 · 💡 台灣旅客最著迷的 411 號房",
+          title: "1892 年全城第一部電梯 ＆ 阿嘉莎「神隱 11 天」生鏽鑰匙之謎",
+          body: "搭 Orient Express 來的貴族當年就住這間佩拉宮飯店——這是伊斯坦堡除了皇宮之外第一棟有電燈、熱水和這座「紅色鐵絲花邊電梯」的大樓！大廳可以免費進去拍照！\n\n🌟 傳奇故事：阿嘉莎・克莉絲蒂曾在 1926 年神秘失蹤 11 天死不開口，直到 1979 年人們在她常住的「411 號房」木地板底下，竟然挖出一把生鏽的小鑰匙，被認為就是她這段神隱記憶的秘密線索！",
+          source: "考據：Pera Palas 411 Odası Hikâyesi · GetYourGuide 台灣專欄"
+        },
+        guide: "下船後走過加拉達大橋 → 搭 F2 地下纜車（90 秒）上山 → 18:10–18:40 參觀佩拉宮大廳與 1892 年紅鐵絲古董電梯。",
+        photoGuide: "大廳裡的 1892 年紅色鍛鐵花邊古董電梯，以及華麗的圓頂下午茶廳水晶吊燈。",
+        when: "16:35–18:40 · 18:45 準備回西爾凱吉飯店拿行李。",
+        costTC: 0, costForeign: 0,
+        mealGroup: "d3_pera",
+        mealOptions: [
+          { id: "photo", tag: "📸 免費參觀大廳 · 0 TL", name: "免費參觀大廳 & 拍 1892 古董電梯（免消費）", desc: "0 TL · 感受東方快車百年貴族氛圍與拍照留念", cost: 0, bubble: "免費進佩拉宮拍了 1892 年超美的紅色古董電梯，太值得了！" },
+          { id: "coffee", tag: "☕ 百年飯店下午茶", name: "Patisserie de Pera / 圓頂沙龍（咖啡 + 甜點）", desc: "單點茶或咖啡約 350–500 TL · 含蛋糕約 600–850 TL", cost: 600, bubble: "在佩拉宮圓頂沙龍喝了杯充滿東方快車氛圍的貴族咖啡！" }
+        ],
+        refs: [
+          { label: "佩拉宮飯店歷史 (Wikipedia)", url: "https://en.wikipedia.org/wiki/Pera_Palace_Hotel" }
+        ]
+      },
+      {
+        id: "d3-harem", code: "3.9", x: 642, y: 412, lat: 41.0086, lng: 29.0138, elev: 4,
+        time: "18:45 – 20:00+", hour: 19.6,
+        transit: "T1 電車 3 分鐘回飯店拿行李 → Sirkeci–Harem 汽車渡輪 (20 分鐘)", flatTransit: "T1 3 分鐘 + 平路 400 公尺進碼頭 + 20 分鐘渡輪（零塞車！）",
+        walkKm: 0.7, flatWalkKm: 0.5, mode: "ferry", q: "Harem Otogari Uskudar Istanbul",
+        photoUrl: wm("Sultanahmet ferry on the Bosphorus in Istanbul, Turkey 001.jpg"),
+        title: "回飯店取行李 → 汽車渡輪直達 Harem → 20:00 往蓋姆利克長途巴士",
+        titleTr: "Sirkeci Valiz → Sirkeci–Harem Vapuru → Gemlik Otobüsü",
+        alarm: "İDO 汽車渡輪平日 06:00–21:00 營運！若遇強風停航，改從 Sirkeci 搭海底捷運 Marmaray（4 分鐘到 Üsküdar）再轉計程車 5 分鐘！車票終點務必選「Gemlik Otogarı」！",
+        bubble: "完全免折返就拿到行李！搭 20 分鐘汽車渡輪直接閃過跨海大塞車，輕鬆搭 20:00 巴士前往蓋姆利克！",
+        story: "因為把巴拉特與亞洲岸移到第 2 天，今天整天都在西爾凱吉飯店旁輕鬆玩。18:45 搭 T1 電車 3 分鐘回飯店取行李，走 5 分鐘搭 İDO Sirkeci–Harem 汽車渡輪（航程 20 分鐘；伊斯坦堡卡 54 TL／刷信用卡 110 TL），下船就是 Harem 長途巴士站大門。",
+        secrets: [
+          "✅ 已查證（2026/12/15）：İDO 官方時刻表確認汽車渡輪平日 06:00–21:00 仍由 Sirkeci 發船，未見遷移公告。",
+          "出發當天請用 İDO App 確認是否因冬季強風停航；若有停航，海底捷運（4 分鐘）＋計程車 5 分鐘即可無縫銜接。"
+        ],
+        twCard: {
+          badge: "🚌 完美收尾 · 零折返直接搭汽車渡輪去巴士站",
+          title: "不用塞在跨海大橋上！拿完行李搭 20 分鐘汽車渡輪直達車站",
+          body: "因為我們把「巴拉特＋亞洲岸」移到昨天、把「老城＋佩拉」留到今天，今天整天都在飯店旁 5–12 分鐘範圍內活動！現在只要花 3 分鐘搭電車回飯店拿行李，走 5 分鐘上這艘連汽車都能開上去的大渡輪，20 分鐘直接停在 Harem 長途巴士總站門口，完全閃過下班尖峰大塞車！",
+          source: "İDO 官方時刻確認 + İDO App 即時停航查詢建議"
+        },
+        guide: "18:45 搭 T1 回 Sirkeci 取行李 → 19:15 搭 Sirkeci–Harem 汽車渡輪 → 19:45 抵達 Harem 巴士站 → 搭 20:00–20:30 往蓋姆利克（Gemlik）巴士，車程約 2–2.5 小時（約 22:00–23:00 抵達）。",
+        photoGuide: "在汽車渡輪甲板上，拍一張夜間點燈的托普卡匹皇宮與歷史半島告別照。",
+        when: "18:45 取行李 · 19:15 搭渡輪 · 20:00/20:30 搭長途巴士。",
+        costTC: 725, costForeign: 725,
+        refs: [
+          { label: "İDO 汽車渡輪即時時刻表", url: "https://www.ido.com.tr/tr/sefer-saatleri" },
+          { label: "Harem 長途巴士站地圖", url: "https://www.google.com/maps/search/?api=1&query=Harem+Otogari+Istanbul" }
+        ]
+      }
+    ]
+  }
+];
+
+// =========================================================================
+// 3. 狀態保存 (localStorage) + 音效 + 地圖切換 + 即時氣象
+// =========================================================================
+const STORAGE_KEY = "ist_rehber_tw_v1";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (_) {}
+
+let state = {
+  dayIdx: 0,
+  stopIdx: 0,
+  tab: "story",
+  audioOn: false,
+  flatMode: Boolean(saved.flatMode),
+  showSafety: false,
+  zoomMode: false,
+  mapMode: "svg",
+  playing: false,
+  speed: 1,
+  trafficLevel: saved.trafficLevel || 7,
+  hotelId: saved.hotelId || "ipek",
+  visited: saved.visited || {},
+  wx: saved.wx || JSON.parse(JSON.stringify(DEFAULT_WX)),
+  transit: saved.transit || { ...DEFAULT_TRANSIT },
+  meals: saved.meals || {
+    d1_dinner: "cag",
+    d2_bfast: "hotel", d2_balat: "tursucu", d2_lunch: "ismet", d2_snack: "street", d2_dinner: "cavit",
+    d3_bfast: "hotel", d3_kofte: "skip_kofte", d3_vefa: "boza", d3_lunch: "fast", d3_pera: "photo",
+  },
+  charPos: { x: 75, y: 58 },
+  animTimer: null,
+  osmMap: null,
+  osmReady: false,
+  osmMarker: null,
+  osmRoute: null,
+};
+
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      flatMode: state.flatMode,
+      trafficLevel: state.trafficLevel,
+      hotelId: state.hotelId,
+      visited: state.visited,
+      wx: state.wx,
+      transit: state.transit,
+      meals: state.meals,
+    }));
+  } catch (_) {}
+}
+
+function currentDay() { return DAYS[state.dayIdx]; }
+function currentStop() { return currentDay().stops[state.stopIdx]; }
+function getSelectedMeal(stop) {
+  if (!stop.mealGroup || !stop.mealOptions) return null;
+  return stop.mealOptions.find(o => o.id === state.meals[stop.mealGroup]) || stop.mealOptions[0];
+}
+
+let audioCtx = null;
+function playTone(mode) {
+  if (!state.audioOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (mode === "ferry") {
+      osc.type = "triangle"; osc.frequency.setValueAtTime(145, now);
+      gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.start(now); osc.stop(now + 0.46);
+    } else if (mode === "tram" || mode === "bus") {
+      osc.type = "sine"; osc.frequency.setValueAtTime(660, now); osc.frequency.setValueAtTime(880, now + 0.09);
+      gain.gain.setValueAtTime(0.06, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now); osc.stop(now + 0.26);
+    } else {
+      osc.type = "sine"; osc.frequency.setValueAtTime(420, now);
+      gain.gain.setValueAtTime(0.03, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.start(now); osc.stop(now + 0.13);
+    }
+  } catch (_) {}
+}
+
+function calculateBudgets() {
+  const hotel = HOTELS.find(h => h.id === state.hotelId) || HOTELS[0];
+  let mealTotal = 0;
+  const mealLines = [];
+  DAYS.forEach((d, di) => {
+    d.stops.forEach(s => {
+      const m = getSelectedMeal(s);
+      if (m && m.cost > 0) {
+        mealTotal += m.cost;
+        mealLines.push({ day: `第 ${di + 1} 天`, name: m.name, cost: m.cost });
+      }
+    });
+  });
+  const fixedTC = DAYS.reduce((acc, d) => acc + d.stops.reduce((a, s) => a + s.costTC, 0), 0);
+  const fixedFor = DAYS.reduce((acc, d) => acc + d.stops.reduce((a, s) => a + s.costForeign, 0), 0);
+  const visitedCount = Object.values(state.visited).filter(Boolean).length;
+  const totalStops = DAYS.reduce((a, d) => a + d.stops.length, 0);
+  return {
+    hotel, mealTotal, mealLines,
+    noHotelTC: mealTotal + fixedTC,
+    noHotelFor: mealTotal + fixedFor,
+    withHotelTC: hotel.nightly + mealTotal + fixedTC,
+    withHotelFor: hotel.nightly + mealTotal + fixedFor,
+    visitedCount, totalStops
+  };
+}
+
+// =========================================================================
+// 4. 天色氛圍與介面渲染
+// =========================================================================
+function updateSkyAtmosphere() {
+  const h = currentStop().hour || 12;
+  const wrap = document.getElementById("svgMapWrap");
+  const badge = document.getElementById("skyBadge");
+  wrap.classList.remove("sky-day", "sky-sunset", "sky-night");
+  if (h >= 19.0) {
+    wrap.classList.add("sky-night");
+    badge.textContent = "🌙 夜間燈火模式";
+  } else if (h >= 17.5) {
+    wrap.classList.add("sky-sunset");
+    badge.textContent = "🌅 黃金日落時刻 (18:28)";
+  } else {
+    wrap.classList.add("sky-day");
+    badge.textContent = "☀️ 白天光線";
+  }
+}
+
+
+function updateLangSwitchLink() {
+  const el = document.getElementById("langSwitchLink");
+  if (el) el.href = "index.html?day=" + state.dayIdx + "&stop=" + state.stopIdx;
+}
+
+function renderAll() {
+  updateSkyAtmosphere();
+  renderDayTabs();
+  renderChips();
+  renderMetrics();
+  renderMap();
+  renderElevChart();
+  renderInspector();
+  renderWeatherAndTraffic();
+  renderHotelAndBudgetPanel();
+  updateBubblePosition();
+  syncOsmIfActive();
+  updateLangSwitchLink();
+}
+
+function renderDayTabs() {
+  document.getElementById("dayTabs").innerHTML = DAYS.map((d, i) => `
+    <button onclick="selectDay(${i})" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+      i === state.dayIdx
+        ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+        : "bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)]"
+    }">${d.label}</button>
+  `).join("");
+}
+
+function renderChips() {
+  const stops = currentDay().stops;
+  document.getElementById("stopChips").innerHTML = stops.map((s, i) => {
+    const active = i === state.stopIdx;
+    const done = Boolean(state.visited[s.id]);
+    return `<button onclick="selectStop(${i})" class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+      active
+        ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+        : done
+          ? "bg-[var(--background)] border-[var(--success)] text-[var(--success)]"
+          : "bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+    }">${done ? "✅ " : ""}${s.code} ${s.title.split("（")[0].split("(")[0].split("→")[0].trim().slice(0, 12)}</button>`;
+  }).join("");
+}
+
+function renderMetrics() {
+  const s = currentStop();
+  const b = calculateBudgets();
+  const wx = state.wx[state.dayIdx];
+  const cumWalk = currentDay().stops.slice(0, state.stopIdx + 1)
+    .reduce((acc, st) => acc + (state.flatMode ? st.flatWalkKm : st.walkKm), 0);
+
+  document.getElementById("metricTime").textContent = s.time;
+  document.getElementById("metricTransit").textContent = `${state.flatMode ? s.flatTransit : s.transit} · 累計步行 ${cumWalk.toFixed(1)} 公里`;
+  document.getElementById("metricWeather").textContent = `${wx.temp} · 降雨 ${wx.rain}% · 風速 ${wx.wind} km/h`;
+  document.getElementById("metricBudget").textContent =
+    `外籍 ${b.noHotelFor.toLocaleString("zh-TW")} / 本地 ${b.noHotelTC.toLocaleString("zh-TW")} TL（+住宿 ${b.hotel.nightly}）· ✅ ${b.visitedCount}/${b.totalStops}`;
+
+  document.getElementById("btnFlat").textContent = `🔋 省力平路：${state.flatMode ? "開" : "關"}`;
+}
+
+function renderMap() {
+  const stops = currentDay().stops;
+  const routeG = document.getElementById("routeLayer");
+  const pinsG = document.getElementById("pinsLayer");
+
+  let routeHtml = "";
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i], b = stops[i + 1];
+    const isFerry = b.mode === "ferry";
+    const isActiveSeg = i === state.stopIdx - 1;
+    const cls = (i < state.stopIdx ? "route-done " : "route-bg ") + (isFerry ? "route-ferry " : "") + (isActiveSeg ? "route-draw " : "");
+    const mx = (a.x + b.x) / 2 + (isFerry ? -24 : 0);
+    const my = (a.y + b.y) / 2 + (isFerry ? 14 : 0);
+    routeHtml += `<path d="M ${a.x},${a.y} Q ${mx},${my} ${b.x},${b.y}" class="${cls}" />`;
+  }
+  routeG.innerHTML = routeHtml;
+
+  pinsG.innerHTML = stops.map((s, i) => {
+    const active = i === state.stopIdx;
+    const done = Boolean(state.visited[s.id]);
+    const passed = i < state.stopIdx;
+    const fill = active ? "var(--primary)" : (done || passed) ? "var(--success)" : "var(--card)";
+    const stroke = active ? "var(--card)" : "var(--primary)";
+    const txtColor = (active || done || passed) ? "var(--primary-foreground)" : "var(--foreground)";
+    return `
+      <g class="pin-ring" onclick="selectStop(${i})">
+        ${active ? `<circle cx="${s.x}" cy="${s.y}" r="14" fill="none" stroke="var(--primary)" stroke-width="2.5" class="active-pulse" />` : ""}
+        <circle cx="${s.x}" cy="${s.y}" r="${active ? 13 : 10}" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+        <text x="${s.x}" y="${s.y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="${txtColor}">${done ? "✓" : i + 1}</text>
+        ${s.mealGroup ? `<text x="${s.x + 12}" y="${s.y - 8}" font-size="12">🍽️</text>` : ""}
+      </g>`;
+  }).join("");
+
+  const svg = document.getElementById("istanbulMap");
+  if (state.zoomMode) {
+    const cur = currentStop();
+    const vx = Math.max(0, Math.min(440, cur.x - 220));
+    const vy = Math.max(0, Math.min(300, cur.y - 150));
+    svg.setAttribute("viewBox", `${vx} ${vy} 440 300`);
+  } else {
+    svg.setAttribute("viewBox", "0 0 880 600");
+  }
+
+  document.getElementById("characterGroup").setAttribute("transform", `translate(${state.charPos.x.toFixed(1)}, ${state.charPos.y.toFixed(1)})`);
+  const modeIcon = { walk: "🚶", tram: "🚋", bus: "🚌", ferry: "⛴️" }[currentStop().mode] || "🚶";
+  document.getElementById("charEmoji").textContent = modeIcon;
+}
+
+function renderElevChart() {
+  const stops = currentDay().stops;
+  const svg = document.getElementById("elevChart");
+  const W = 600, H = 68, pad = 22;
+  const maxE = Math.max(70, ...stops.map(s => s.elev));
+  const pts = stops.map((s, i) => {
+    const px = pad + (i / Math.max(1, stops.length - 1)) * (W - pad * 2);
+    const py = H - 18 - ((state.flatMode && s.elev > 30 ? Math.round(s.elev * 0.45) : s.elev) / maxE) * 38;
+    return { x: px, y: py, s, i };
+  });
+  const line = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const area = `${pts[0].x},${H - 16} ` + line + ` ${pts[pts.length - 1].x},${H - 16}`;
+  svg.innerHTML = `
+    <polygon points="${area}" fill="color-mix(in srgb, var(--primary) 16%, transparent)" />
+    <polyline points="${line}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" />
+    ${pts.map(p => `
+      <circle cx="${p.x}" cy="${p.y}" r="${p.i === state.stopIdx ? 5.5 : 3.5}" fill="${p.i === state.stopIdx ? "var(--primary)" : "var(--card)"}" stroke="var(--primary)" stroke-width="2" style="cursor:pointer" onclick="selectStop(${p.i})" />
+      <text x="${p.x}" y="${H - 3}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${p.s.code}</text>
+    `).join("")}
+  `;
+  const curE = currentStop().elev;
+  document.getElementById("slopeLabel").textContent = state.flatMode
+    ? `海拔 ${curE} 公尺 · 已切換省力大眾運輸`
+    : `海拔 ${curE} 公尺`;
+}
+
+function updateBubblePosition() {
+  const stop = currentStop();
+  const meal = getSelectedMeal(stop);
+  const text = meal ? meal.bubble : stop.bubble;
+
+  document.getElementById("bubbleBadge").textContent = `${stop.code} · 旅人導覽中`;
+  document.getElementById("bubbleTime").textContent = stop.time;
+  document.getElementById("bubbleText").textContent = `「${text}」`;
+  document.getElementById("mobBubbleBadge").textContent = `${stop.code} · 旅人導覽`;
+  document.getElementById("mobBubbleTime").textContent = stop.time;
+  document.getElementById("mobBubbleText").textContent = `「${text}」`;
+
+  const done = Boolean(state.visited[stop.id]);
+  document.getElementById("btnVisitMini").textContent = done ? "✅ 已打卡" : "☐ 打卡";
+
+  const bubble = document.getElementById("speechBubble");
+  if (state.zoomMode) {
+    bubble.style.left = "14px";
+    bubble.style.top = "12px";
+  } else {
+    const leftPct = Math.min(60, Math.max(2, (state.charPos.x / 880) * 100 - 12));
+    const topPct = state.charPos.y < 235 ? Math.min(68, (state.charPos.y / 600) * 100 + 8) : Math.max(3, (state.charPos.y / 600) * 100 - 25);
+    bubble.style.left = `${leftPct}%`;
+    bubble.style.top = `${topPct}%`;
+  }
+}
+
+function renderInspector() {
+  const stop = currentStop();
+  const prevStopObj = state.stopIdx > 0 ? currentDay().stops[state.stopIdx - 1] : null;
+  const meal = getSelectedMeal(stop);
+
+  const img = document.getElementById("stopPhotoImg");
+  const fb = document.getElementById("photoFallback");
+  fb.classList.add("hidden");
+  img.style.display = "block";
+  img.src = stop.photoUrl;
+  img.alt = stop.title;
+
+  document.getElementById("stopCode").textContent = stop.code;
+  document.getElementById("stopTimeBadge").textContent = stop.time;
+  document.getElementById("stopTitle").textContent = stop.title;
+  document.getElementById("stopTitleTr").textContent = `🇹🇷 土文原名：${stop.titleTr}`;
+
+  const done = Boolean(state.visited[stop.id]);
+  const btnV = document.getElementById("btnVisited");
+  btnV.textContent = done ? "✅ 已造訪打卡！" : "☐ 標記已造訪";
+  btnV.className = `absolute top-2 right-2 px-2.5 py-1 rounded-lg text-xs font-bold border shadow ${
+    done ? "bg-[var(--success)] text-[var(--primary-foreground)] border-[var(--success)]" : "bg-[var(--card)] border-[var(--border)]"
+  }`;
+
+  const alarmEl = document.getElementById("alarmBox");
+  const topAlarm = document.getElementById("redAlarmTop");
+  if (stop.alarm) {
+    alarmEl.textContent = `⏰ ${stop.alarm}`;
+    alarmEl.classList.remove("hidden");
+    topAlarm.classList.remove("hidden");
+  } else {
+    alarmEl.classList.add("hidden");
+    topAlarm.classList.add("hidden");
+  }
+
+  const tcCost = stop.costTC + (meal ? meal.cost : 0);
+  const forCost = stop.costForeign + (meal ? meal.cost : 0);
+  document.getElementById("stopCostBadge").textContent = tcCost === forCost ? `${forCost} TL` : `外籍 ${forCost} / 本地 ${tcCost} TL`;
+  document.getElementById("stopCounter").textContent = `第 ${state.stopIdx + 1} / ${currentDay().stops.length} 站`;
+
+  const pinUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.q)}@${stop.lat},${stop.lng}`;
+  document.getElementById("quickMapBtn").href = pinUrl;
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    const active = btn.dataset.tab === state.tab;
+    btn.className = `tab-btn px-2.5 py-1.5 rounded-lg font-semibold whitespace-nowrap transition ${
+      active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+    }`;
+  });
+
+  const body = document.getElementById("tabContent");
+  if (state.tab === "story") {
+    body.innerHTML = `
+      <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">景點歷史與文化背景</div>
+        <p>${stop.story}</p>
+      </div>
+      ${meal ? `<div class="p-2.5 rounded-lg border border-[var(--primary)] bg-[var(--background)] text-xs">
+        <span class="font-bold text-[var(--primary)]">🍽️ 目前選定的餐點：</span> <strong>${meal.name}</strong>（${meal.cost} TL）— ${meal.desc}
+      </div>` : ""}
+    `;
+  } else if (state.tab === "secrets") {
+    body.innerHTML = `
+      <div class="space-y-2">
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">在地人才知道的隱藏秘辛</div>
+        ${stop.secrets.map((sec, i) => `
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] flex gap-2">
+            <span class="font-mono font-bold text-[var(--primary)]">0${i + 1}</span>
+            <p class="text-xs leading-relaxed">${sec}</p>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  } else if (state.tab === "guide") {
+    body.innerHTML = `
+      <div class="space-y-2">
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="font-bold text-xs text-[var(--primary)] mb-0.5">🧭 怎麼逛？動線與入口攻略</div>
+          <p class="text-xs leading-relaxed">${stop.guide}</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="font-bold text-xs text-[var(--success)] mb-0.5">📸 最佳拍照機位推薦</div>
+          <p class="text-xs leading-relaxed">${stop.photoGuide}</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="font-bold text-xs text-[var(--warning)] mb-0.5">⏰ 建議造訪時段</div>
+          <p class="text-xs leading-relaxed">${stop.when}</p>
+        </div>
+      </div>
+    `;
+  } else if (state.tab === "food") {
+    if (!stop.mealOptions) {
+      body.innerHTML = `
+        <div class="p-4 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-center space-y-2">
+          <div class="font-bold">本站為純觀光與拍照景點</div>
+          <p class="text-xs text-[var(--muted-foreground)]">百年老店與美食選餐都在地圖上標有 🍽️ 的站點，可直接點擊切換：</p>
+          <div class="flex flex-wrap justify-center gap-1.5">
+            ${currentDay().stops.filter(x => x.mealGroup).map(x => {
+              const idx = currentDay().stops.findIndex(z => z.id === x.id);
+              return `<button onclick="selectStop(${idx}); setTab('food');" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">🍽️ ${x.title.split("（")[0].split("(")[0].slice(0, 14)}</button>`;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    } else {
+      const selId = state.meals[stop.mealGroup];
+      body.innerHTML = `
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-[var(--primary)]">點擊選擇你想吃的餐廳（預算會即時更新）：</div>
+          ${stop.mealOptions.map(opt => {
+            const active = opt.id === selId;
+            return `
+              <button onclick="chooseMeal('${stop.mealGroup}', '${opt.id}')" class="w-full text-left p-2.5 rounded-lg border transition ${
+                active ? "border-[var(--primary)] bg-[var(--background)] ring-1 ring-[var(--primary)]" : "border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--primary)]"
+              }">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <span class="font-bold text-xs">${active ? "✅ " : "○ "}${opt.name}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)]">${opt.tag}</span>
+                    <span class="font-mono font-bold text-xs text-[var(--primary)]">${opt.cost} TL</span>
+                  </div>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-1">${opt.desc}</p>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+  } else if (state.tab === "refs") {
+    const tMode = stop.mode === "ferry" || stop.mode === "tram" || stop.mode === "bus" ? "transit" : "walking";
+    const dirUrl = prevStopObj
+      ? `https://www.google.com/maps/dir/?api=1&origin=${prevStopObj.lat},${prevStopObj.lng}&destination=${stop.lat},${stop.lng}&travelmode=${tMode}`
+      : pinUrl;
+    body.innerHTML = `
+      <div class="space-y-2 text-xs">
+        <a href="${pinUrl}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-[var(--link)] font-bold">
+          <span>📍 在 Google 地圖查看精確位置（${stop.q}）</span><span>↗</span>
+        </a>
+        ${prevStopObj ? `
+        <a href="${dirUrl}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-[var(--link)] font-bold">
+          <span>🧭 從上一站導航過來（${prevStopObj.code} → ${stop.code} · ${tMode === "walking" ? "步行" : "大眾運輸"}）</span><span>↗</span>
+        </a>` : ""}
+        <div class="font-semibold text-[var(--muted-foreground)] pt-1">延伸閱讀與官方參考連結：</div>
+        ${stop.refs.map(r => `
+          <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)] hover:border-[var(--primary)] text-[var(--link)] font-medium">
+            <span>🔗 ${r.label}</span><span>↗</span>
+          </a>
+        `).join("")}
+      </div>
+    `;
+  }
+}
+
+function renderWeatherAndTraffic() {
+  const di = state.dayIdx;
+  const wx = state.wx[di];
+  document.getElementById("wxDayLabel").textContent = `第 ${di + 1} 天`;
+  document.getElementById("wxTemp").value = wx.temp;
+  document.getElementById("wxRain").value = wx.rain;
+  document.getElementById("wxWind").value = wx.wind;
+  document.getElementById("wxNote").value = wx.note;
+
+  const isStorm = Number(wx.wind) >= 40 || Number(wx.rain) >= 60;
+  document.getElementById("wxAlert").textContent = isStorm
+    ? "⚠ 強風／豪雨備案啟動：若渡輪停航請改搭海底捷運 Marmaray（4 分鐘），並優先安排室內景點（車站、大市集）！"
+    : "✅ 適合搭渡輪與戶外散步；但海峽風勢偏涼，建議戴毛帽並穿防風外套。";
+
+  document.getElementById("schHalic").value = state.transit.halic;
+  document.getElementById("schBogaz").value = state.transit.bogaz;
+  document.getElementById("schHarem").value = state.transit.harem;
+
+  const lv = Number(state.trafficLevel);
+  document.getElementById("trafficSlider").value = lv;
+  document.getElementById("trafficVal").textContent = `${lv} / 10`;
+  const istBus = Math.round(45 + lv * 3.5);
+  const bridgeTaxi = Math.round(22 + lv * 4.2);
+  const haremTaxi = Math.round(25 + lv * 4.5);
+  document.getElementById("trafficCompare").innerHTML = `
+    <div>• <strong>IST 機場 → Sirkeci：</strong> HVİST-11 約 ${istBus} 分鐘（塞車指數 ${lv}/10）</div>
+    <div>• <strong>少女塔日落 → 貝伊奧盧 (18:35)：</strong> 渡輪+F2 纜車 = <strong class="text-[var(--success)]">28 分鐘（零塞車）</strong> vs. 計程車 = <strong class="text-[var(--error)]">${bridgeTaxi} 分鐘</strong></div>
+    <div>• <strong>Sirkeci → Harem 巴士站 (19:15)：</strong> 汽車渡輪 = <strong class="text-[var(--success)]">20 分鐘（零塞車）</strong> vs. 跨海計程車 = <strong class="text-[var(--error)]">${haremTaxi} 分鐘</strong></div>
+  `;
+}
+
+function renderHotelAndBudgetPanel() {
+  const b = calculateBudgets();
+  document.getElementById("hotelList").innerHTML = HOTELS.map(h => {
+    const active = h.id === state.hotelId;
+    return `
+      <button onclick="chooseHotel('${h.id}')" class="text-left p-2 rounded-lg border transition ${
+        active ? "border-[var(--primary)] bg-[var(--background)] ring-1 ring-[var(--primary)]" : "border-[var(--card-border)] bg-[var(--background)]"
+      }">
+        <div class="flex justify-between gap-1 font-bold">
+          <span>${active ? "✅ " : ""}${h.name}</span>
+          <span class="text-[var(--primary)]">${h.nightly} TL</span>
+        </div>
+        <div class="text-[var(--muted-foreground)] mt-0.5">${h.sub}</div>
+      </button>
+    `;
+  }).join("");
+
+  document.getElementById("budgetBreakdown").innerHTML = `
+    <div class="flex justify-between"><span>🏨 飯店（${b.hotel.name} · 2 晚每人分攤）：</span><strong>${b.hotel.nightly.toLocaleString("zh-TW")} TL</strong></div>
+    ${b.mealLines.map(m => `<div class="flex justify-between text-[var(--muted-foreground)]"><span>• ${m.day}：${m.name}</span><span>${m.cost} TL</span></div>`).join("")}
+    <div class="flex justify-between text-[var(--muted-foreground)]"><span>• 市區交通 + 機場巴士 + 蓋姆利克車票 + 門票（外籍 / 本地）：</span><span>${(b.noHotelFor - b.mealTotal).toLocaleString("zh-TW")} / ${(b.noHotelTC - b.mealTotal).toLocaleString("zh-TW")} TL</span></div>
+    <div class="border-t border-[var(--card-border)] pt-1.5 mt-1.5 flex justify-between font-bold text-[var(--primary)]">
+      <span>每人預估總計（含 2 晚住宿）：</span>
+      <span>外籍 ${b.withHotelFor.toLocaleString("zh-TW")} TL · 本地 ${b.withHotelTC.toLocaleString("zh-TW")} TL</span>
+    </div>
+  `;
+}
+
+// =========================================================================
+// 5. Open-Meteo 即時氣象抓取 + Leaflet 實景街道載入
+// =========================================================================
+async function fetchLiveWeather() {
+  const st = document.getElementById("wxLiveStatus");
+  st.textContent = "⏳ 正在抓取伊斯坦堡即時氣象預報...";
+  try {
+    const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=41.0082&longitude=28.9784&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FIstanbul");
+    const data = await res.json();
+    for (let i = 0; i < 3; i++) {
+      state.wx[i].temp = `${Math.round(data.daily.temperature_2m_max[i])}°C / ${Math.round(data.daily.temperature_2m_min[i])}°C`;
+      state.wx[i].rain = Math.round(data.daily.precipitation_probability_max[i] || 0);
+      state.wx[i].wind = Math.round(data.daily.wind_speed_10m_max[i] || 0);
+      state.wx[i].note = `即時 Open-Meteo 預報（${data.daily.time[i]}）`;
+    }
+    st.textContent = "✅ 已更新最新伊斯坦堡氣象預報！（仍可手動微調）";
+    persist();
+    renderMetrics();
+    renderWeatherAndTraffic();
+  } catch (_) {
+    st.textContent = "ℹ 目前預覽環境受限，部署至 GitHub Pages 後即可即時連線抓取。";
+  }
+}
+
+function toggleMapMode() {
+  const svgWrap = document.getElementById("svgMapWrap");
+  const osmWrap = document.getElementById("osmMapWrap");
+  const btn = document.getElementById("btnMapMode");
+  if (state.mapMode === "svg") {
+    state.mapMode = "osm";
+    svgWrap.classList.add("hidden");
+    osmWrap.classList.remove("hidden");
+    btn.textContent = "🗺️ 地圖：真實街道 (OSM)";
+    initLeafletIfNeeded();
+  } else {
+    state.mapMode = "svg";
+    osmWrap.classList.add("hidden");
+    svgWrap.classList.remove("hidden");
+    btn.textContent = "🗺️ 地圖：SVG 故事模式";
+  }
+}
+
+function initLeafletIfNeeded() {
+  if (state.osmReady || state.osmMap) { syncOsmIfActive(); return; }
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+  document.head.appendChild(css);
+  const sc = document.createElement("script");
+  sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  sc.onload = () => {
+    try {
+      state.osmMap = L.map("osmCanvas").setView([currentStop().lat, currentStop().lng], 14);
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        attribution: "&copy; OpenStreetMap &copy; CARTO"
+      }).addTo(state.osmMap);
+      state.osmReady = true;
+      syncOsmIfActive();
+    } catch (_) {
+      document.getElementById("osmFallback").classList.remove("hidden");
+    }
+  };
+  sc.onerror = () => { document.getElementById("osmFallback").classList.remove("hidden"); };
+  document.head.appendChild(sc);
+}
+
+function syncOsmIfActive() {
+  if (state.mapMode !== "osm" || !state.osmReady || !state.osmMap) return;
+  const stops = currentDay().stops;
+  const cur = currentStop();
+  if (state.osmRoute) state.osmMap.removeLayer(state.osmRoute);
+  if (state.osmMarker) state.osmMap.removeLayer(state.osmMarker);
+  state.osmRoute = L.polyline(stops.map(s => [s.lat, s.lng]), { color: "#b45309", weight: 4 }).addTo(state.osmMap);
+  state.osmMarker = L.marker([cur.lat, cur.lng]).addTo(state.osmMap).bindPopup(`<b>${cur.code} ${cur.title}</b>`).openPopup();
+  state.osmMap.flyTo([cur.lat, cur.lng], 15, { duration: 0.7 });
+}
+
+// =========================================================================
+// 6. 互動事件處理
+// =========================================================================
+function animateCharacterTo(targetX, targetY) {
+  const startX = state.charPos.x, startY = state.charPos.y;
+  const dur = Math.round(620 / state.speed);
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    state.charPos.x = startX + (targetX - startX) * ease;
+    state.charPos.y = startY + (targetY - startY) * ease;
+    document.getElementById("characterGroup").setAttribute("transform", `translate(${state.charPos.x.toFixed(1)}, ${state.charPos.y.toFixed(1)})`);
+    updateBubblePosition();
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function selectDay(idx) {
+  stopPlayback();
+  state.dayIdx = idx;
+  state.stopIdx = 0;
+  state.charPos = { x: currentStop().x, y: currentStop().y };
+  renderAll();
+}
+
+function selectStop(idx) {
+  state.stopIdx = idx;
+  const s = currentStop();
+  playTone(s.mode);
+  updateSkyAtmosphere();
+  renderChips();
+  renderMetrics();
+  renderMap();
+  renderElevChart();
+  renderInspector();
+  syncOsmIfActive();
+  animateCharacterTo(s.x, s.y);
+  updateLangSwitchLink();
+}
+
+function prevStop() {
+  stopPlayback();
+  if (state.stopIdx > 0) selectStop(state.stopIdx - 1);
+  else if (state.dayIdx > 0) {
+    state.dayIdx -= 1;
+    state.stopIdx = currentDay().stops.length - 1;
+    state.charPos = { x: currentStop().x, y: currentStop().y };
+    renderAll();
+  }
+}
+
+function nextStop() { stopPlayback(); advanceOneStep(false); }
+
+function advanceOneStep(fromAuto) {
+  const stops = currentDay().stops;
+  if (state.stopIdx < stops.length - 1) selectStop(state.stopIdx + 1);
+  else if (state.dayIdx < DAYS.length - 1) {
+    state.dayIdx += 1;
+    state.stopIdx = 0;
+    state.charPos = { x: currentStop().x, y: currentStop().y };
+    renderAll();
+  } else if (fromAuto) stopPlayback();
+}
+
+function togglePlay() {
+  if (state.playing) { stopPlayback(); return; }
+  state.playing = true;
+  document.getElementById("btnPlay").textContent = "⏸ 暫停播放";
+  scheduleNextTick();
+}
+
+function scheduleNextTick() {
+  if (!state.playing) return;
+  clearTimeout(state.animTimer);
+  state.animTimer = setTimeout(() => {
+    if (!state.playing) return;
+    if (state.dayIdx === DAYS.length - 1 && state.stopIdx === currentDay().stops.length - 1) { stopPlayback(); return; }
+    advanceOneStep(true);
+    scheduleNextTick();
+  }, Math.round(3300 / state.speed));
+}
+
+function stopPlayback() {
+  state.playing = false;
+  clearTimeout(state.animTimer);
+  document.getElementById("btnPlay").textContent = "▶ 自動播放";
+}
+
+function toggleSpeed() {
+  state.speed = state.speed === 1 ? 2 : 1;
+  document.getElementById("btnSpeed").textContent = `${state.speed}x`;
+  if (state.playing) scheduleNextTick();
+}
+
+function toggleAudio() {
+  state.audioOn = !state.audioOn;
+  document.getElementById("btnAudio").textContent = state.audioOn ? "🔊 音效：開" : "🔇 音效";
+  if (state.audioOn) playTone("tram");
+}
+
+function toggleFlatMode() {
+  state.flatMode = !state.flatMode;
+  persist();
+  renderMetrics();
+  renderElevChart();
+}
+
+function toggleZoom() {
+  state.zoomMode = !state.zoomMode;
+  document.getElementById("btnZoom").textContent = state.zoomMode ? "🌍 顯示全城" : "🔍 放大目前景點";
+  renderMap();
+  updateBubblePosition();
+}
+
+function toggleSafety() {
+  state.showSafety = !state.showSafety;
+  document.getElementById("safetyLayer").classList.toggle("hidden", !state.showSafety);
+  document.getElementById("safetyLegend").classList.toggle("hidden", !state.showSafety);
+}
+
+function togglePanel(id) { document.getElementById(id).classList.toggle("hidden"); }
+function setTab(t) { state.tab = t; renderInspector(); }
+
+function toggleVisited() {
+  const id = currentStop().id;
+  state.visited[id] = !state.visited[id];
+  persist();
+  renderChips();
+  renderMetrics();
+  renderMap();
+  renderInspector();
+  updateBubblePosition();
+}
+
+function chooseMeal(group, optId) {
+  state.meals[group] = optId;
+  persist();
+  renderMetrics();
+  renderInspector();
+  renderHotelAndBudgetPanel();
+  updateBubblePosition();
+}
+
+function chooseHotel(id) {
+  state.hotelId = id;
+  persist();
+  renderMetrics();
+  renderHotelAndBudgetPanel();
+}
+
+function saveWx() {
+  const di = state.dayIdx;
+  state.wx[di] = {
+    temp: document.getElementById("wxTemp").value,
+    rain: Number(document.getElementById("wxRain").value || 0),
+    wind: Number(document.getElementById("wxWind").value || 0),
+    note: document.getElementById("wxNote").value,
+  };
+  persist();
+  renderMetrics();
+  renderWeatherAndTraffic();
+}
+
+function saveTransit() {
+  state.transit = {
+    halic: document.getElementById("schHalic").value,
+    bogaz: document.getElementById("schBogaz").value,
+    harem: document.getElementById("schHarem").value,
+  };
+  persist();
+}
+
+function updateTraffic(val) {
+  state.trafficLevel = Number(val);
+  persist();
+  renderWeatherAndTraffic();
+}
+
+function openTwCard() {
+  const c = currentStop().twCard;
+  document.getElementById("twModalBadge").textContent = c.badge;
+  document.getElementById("twModalTitle").textContent = c.title;
+  document.getElementById("twModalBody").textContent = c.body;
+  document.getElementById("twModalSource").textContent = `📚 ${c.source}`;
+  document.getElementById("twModal").classList.remove("hidden");
+}
+function closeTwCard() { document.getElementById("twModal").classList.add("hidden"); }
+
+function downloadSelfHtml() {
+  const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "tw.html";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Init (preserve day & stop when switching TR <-> TW)
+(function initFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const d = parseInt(params.get("day"), 10);
+  const s = parseInt(params.get("stop"), 10);
+  const dayIdx = (!isNaN(d) && d >= 0 && d < DAYS.length) ? d : 0;
+  state.dayIdx = dayIdx;
+  const maxS = DAYS[dayIdx].stops.length - 1;
+  state.stopIdx = (!isNaN(s) && s >= 0 && s <= maxS) ? s : 0;
+  state.charPos = { x: currentStop().x, y: currentStop().y };
+  renderAll();
+})();
+</script>
+</body>
+</html>
